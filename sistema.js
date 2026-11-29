@@ -263,7 +263,7 @@
   // ---------------------------------------------------------------- ficha
   var DOC_DEF = [
     { k: 'CNH-DATA DE VALIDADE', nome: 'CNH do motorista', tipo: 'CNH', link: 'Link CNH', campos: [['Número CNH', 'Número'], ['CNH-DATA EMISSÃO', 'Emissão', 'date'], ['CNH-DATA DE VALIDADE', 'Validade', 'date']] },
-    { k: 'CRLV', nome: 'CRLV (licenciamento)', tipo: 'CRLV', link: 'Link CRLV', campos: [['Número CRLV', 'Número'], ['UF Veículo', 'UF do veículo', 'uf'], ['CRLV Exercício', 'Ano do último CRLV', 'number'], ['CRLV Débito Pendente', 'Há débito pendente (IPVA, taxas ou multas)', 'check']] },
+    { k: 'CRLV', nome: 'CRLV (licenciamento)', tipo: 'CRLV', link: 'Link CRLV', campos: [['Número CRLV', 'Número'], ['UF Veículo', 'UF do veículo', 'uf'], ['CRLV Exercício', 'Ano do último CRLV', 'number'], ['CRLV Débito Pendente', 'Há débito pendente (IPVA, taxas ou multas)', 'check'], ['CRLV Conferido Detran em', 'Conferido no Detran (sem débitos, aguardando o CRLV do ano) em', 'date']], extra: '<span class="peq suave">Se o motorista não tem débitos mas o CRLV do ano ainda não saiu, informe a data em que você conferiu no Detran: fica amarelo por 15 dias.</span>' },
     { k: 'ANTT', nome: 'ANTT (RNTRC)', tipo: 'ANTT', link: 'Link ANTT', campos: [['Número ANTT', 'Número'], ['Situação ANTT', 'Situação', 'antt'], ['Consulta ANTT em', 'Consultada em', 'date']], extra: '<a href="' + ANTT_URL + '" target="_blank" rel="noopener">Consultar no site da ANTT ↗</a>' },
     { k: 'CVV: VIGILANCIA', nome: 'Vigilância Sanitária', tipo: 'VIGILANCIA', link: 'Link Vigilancia', campos: [['Data Vigilância', 'Emissão', 'date'], ['CVV: VIGILANCIA', 'Validade (só se constar no documento)', 'date']] },
     { k: 'NADA COSTA', nome: 'Nada Consta', tipo: 'NADA COSTA', link: 'Link Nada Costa', campos: [['NADA COSTA', 'Entregue', 'check'], ['Data Nada Costa', 'Emissão', 'date']] },
@@ -361,6 +361,14 @@
     if (r && r.motorista) FICHA[r.id] = { v: r.motorista, t: Date.now() };
     return r && r.cadastros ? Promise.resolve() : carregar();
   }
+  // UF do veículo vazia ou diferente da UF do endereço: o prazo do CRLV pode estar calculado errado
+  function avisoUf(v) {
+    var uv = String(v['UF Veículo'] || '').trim().toUpperCase(), ue = String(v['UF'] || '').trim().toUpperCase();
+    if (uv && (!ue || uv === ue)) return '';
+    return '<div class="revisao" style="background:var(--av-bg);color:var(--av)"><div class="cresce"><b>Confira a UF do veículo.</b> ' +
+      (!uv ? 'Não foi informada, então o prazo do CRLV não pode ser calculado.' : 'Está como <b>' + esc(uv) + '</b>, mas o endereço é de <b>' + esc(ue) + '</b>. O prazo do CRLV segue o estado onde o veículo é registrado (veja no próprio CRLV).') +
+      '</div></div>';
+  }
   function desenharFicha(box, id, aba, v) {
     (function () {
       var x = porId(id) || { docs: {}, status: v.Status };
@@ -372,6 +380,7 @@
         (/^ativ/i.test(String(v['Situação ANTT'] || '').trim()) ? '<span class="chip ok">Liberado para GO</span>' : '<span class="chip falta" title="Só com a ANTT ativa">Não liberado para GO</span>') + '</div>' +
         '<div class="suave peq" style="margin-top:4px">' + esc([v['Tipo de Veículo'], v['Placa Veículo'], v['Marca/Modelo'], v['Ano Fabricação']].filter(Boolean).join(' · ') || 'Veículo não informado') +
         ' · Proprietário: ' + esc(donoOutro(v) ? v['Proprietário'] : 'o próprio motorista') + '</div></div></div>' +
+        avisoUf(v) +
         (x.repetidos && x.repetidos.length ? '<div class="revisao" style="background:var(--av-bg);color:var(--av)"><div class="cresce"><b>Atenção: cadastro repetido.</b> O mesmo CPF/CNPJ está também em: ' +
           x.repetidos.map(function (o) { return '<a href="#/motoristas/' + encodeURIComponent(o.id) + '/docs">' + esc(o.nome) + ' (' + esc(o.cod || 'sem código') + ' · ' + esc(o.status || '') + (o.cadastro ? ' · ' + esc(o.cadastro) : '') + ')</a>'; }).join(', ') +
           '. Confira e exclua o que sobrou.</div></div>' : '') +
