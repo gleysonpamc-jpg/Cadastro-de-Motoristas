@@ -7,7 +7,15 @@
   var C = window.Comum, esc = C.esc, api = C.api;
   var tela = document.getElementById('tela');
   var D = null;                                   // dados carregados (cadastros, atividade, tipos...)
-  var FILTRO = { q: '', f: 'ativos', tipo: '' };  // filtros da lista de motoristas
+  var FILTRO = { q: '', f: 'ativos', tipo: '', doc: '', docSit: '' };  // filtros da lista de motoristas
+  // Fichas já abertas ficam guardadas: trocar de aba ou voltar para um motorista abre na hora
+  var FICHA = {}, FICHA_VALIDA = 30000;
+  var LEITURAS = /^(obterMotorista|carregarTudo|listar|historico|codigosDisponiveis|obterConfig|gerarFicha|buscarMotorista|baixar|contratoAdmin|exportar|importarLer|importarConferir|previaContrato|tiposVeiculo|quemSou)/;
+  api = (function (orig) {
+    return function (acao) {
+      return orig.apply(null, arguments).then(function (r) { if (!LEITURAS.test(acao)) FICHA = {}; return r; });   // algo mudou: fichas guardadas saem
+    };
+  })(C.api);
   var FILA = 'tudo', FILA_MAX = 40;
   var ehAdmin = function () { return window.PERFIL_SISTEMA === 'admin'; };
 
@@ -64,6 +72,7 @@
       D = d;
       var rev = d.cadastros.filter(ehRevisao).length, n = document.getElementById('numRev');
       n.textContent = rev; n.classList.toggle('oculto', !rev);
+      contarRecebidosNovos();
       return d;
     });
   }
@@ -125,7 +134,7 @@
         [['tudo', 'Tudo'], ['venc', 'Vencidos'], ['vence', 'Vencendo'], ['falta', 'Faltando'], ['rev', 'Revisão']].map(function (f) {
           return '<button class="pill' + (FILA === f[0] ? ' on' : '') + '" data-fila="' + f[0] + '">' + f[1] + ' · ' + cont[f[0]] + '</button>'; }).join('') + '</div>' +
         '<div id="fila"></div></section>' +
-        '<div class="lat"><section class="cartao" aria-labelledby="tFrota"><h2 id="tFrota" style="margin-bottom:12px">Frota por tipo</h2>' +
+        '<div class="lat">' + cartaoRecebidos() + '<section class="cartao" aria-labelledby="tFrota"><h2 id="tFrota" style="margin-bottom:12px">Frota por tipo</h2>' +
           (tl.length ? '<div class="barras">' + tl.map(function (t) { return '<button class="b" data-tipo="' + esc(t) + '" title="Ver ' + esc(t) + '"><span>' + Math.round(100 * tipos[t] / veic.length) + '%</span><i style="height:' + Math.max(4, Math.round(100 * tipos[t] / max)) + '%"></i></button>'; }).join('') + '</div>' +
           '<div class="rotulos">' + tl.map(function (t) { return '<div><b>' + tipos[t] + '</b><span>' + esc(t) + '</span></div>'; }).join('') + '</div>' : '<p class="suave">Nenhum veículo ainda.</p>') + '</section>' +
           '<section class="cartao" aria-labelledby="tAtiv"><h2 id="tAtiv" style="margin-bottom:6px">Atividade recente</h2>' +
@@ -136,6 +145,9 @@
         '</div></div>';
     function kpi(r, v, d, f) { return '<button class="kpi" data-f="' + f + '"><span class="r">' + r + '</span><span class="v">' + v + '</span><span class="d">' + esc(d) + '</span></button>'; }
     desenharFila(itens);
+    setTimeout(function () { if (((location.hash || '#/inicio').replace(/^#\/?/, '').split('/')[0] || 'inicio') === 'inicio') { marcarRecebidosVistos(); contarRecebidosNovos(); } }, 4000);
+    var bn = document.getElementById('bNotif');
+    if (bn) bn.onclick = function () { Notification.requestPermission().then(function (p) { C.aviso(p === 'granted' ? 'Pronto: o computador vai avisar quando chegar documento (com o sistema aberto).' : 'Notificações não permitidas no navegador.', p === 'granted' ? 'ok' : 'erro'); telaInicio(); }); };
     tela.querySelectorAll('[data-fila]').forEach(function (b) { b.onclick = function () { FILA = b.dataset.fila; FILA_MAX = 40; telaInicio(); }; });
     tela.querySelectorAll('.kpi[data-f]').forEach(function (b) { b.onclick = function () { FILTRO = { q: '', f: b.dataset.f, tipo: '' }; ir('#/motoristas'); }; });
     tela.querySelectorAll('[data-tipo]').forEach(function (b) { b.onclick = function () { FILTRO = { q: '', f: 'ativos', tipo: b.dataset.tipo === 'Sem tipo' ? '' : b.dataset.tipo }; ir('#/motoristas'); }; });
@@ -143,6 +155,26 @@
     document.getElementById('impGoIni').onclick = function () { imprimirListaGo(L.filter(liberadoGo).sort(function (a, b) { return a.motorista.localeCompare(b.motorista, 'pt-BR'); })); };
     var bi = document.getElementById('buscaIni');
     bi.onkeydown = function (e) { if (e.key === 'Enter') { FILTRO = { q: bi.value, f: 'todos', tipo: '' }; ir('#/motoristas'); } };
+  }
+  // Documentos que os motoristas mandaram pelo link de cobrança (últimos 14 dias)
+  function cartaoRecebidos() {
+    var r = (D.recebidos || []);
+    if (!r.length) return '';
+    var novos = r.filter(function (a) { return a.quando > vistoRecebidos(); }).length;
+    return '<section class="cartao" aria-labelledby="tRec" style="border-color:#A7D7B8;background:#F1FAF4"><div class="linha-flex" style="margin-bottom:6px"><h2 id="tRec" class="cresce">Recebidos pelo link</h2>' +
+      (novos ? '<span class="chip ok">' + novos + ' novo' + (novos > 1 ? 's' : '') + '</span>' : '') + '</div>' +
+      r.slice(0, 6).map(function (a) {
+        return '<a class="ativ" style="display:block;text-decoration:none;color:inherit" href="#/motoristas/' + encodeURIComponent(a.id) + '/docs"><div><b>' + esc(a.motorista) + '</b> enviou <b>' + esc(a.detalhes) + '</b>' +
+          (a.quando > vistoRecebidos() ? ' <span class="chip ok" style="font-size:10px">novo</span>' : '') + '</div><div class="q">' + esc(quando(a.quando)) + '</div></a>';
+      }).join('') + '<div class="peq suave" style="margin-top:6px">Confira antes de cobrar de novo. Também chega um e-mail para quem cobrou.</div>' +
+      (window.Notification && Notification.permission === 'default' ? '<button class="btn sec peq" id="bNotif" style="margin-top:8px">Avisar também no computador/celular</button>' : '') + '</section>';
+  }
+  function vistoRecebidos() { try { return +localStorage.getItem('vistoRecebidos') || 0; } catch (e) { return 0; } }
+  function marcarRecebidosVistos() { try { var m = Math.max.apply(null, (D.recebidos || []).map(function (a) { return a.quando || 0; }).concat([0])); localStorage.setItem('vistoRecebidos', String(m)); } catch (e) {} }
+  function contarRecebidosNovos() {
+    var n = (D && D.recebidos || []).filter(function (a) { return a.quando > vistoRecebidos(); }).length, b = document.getElementById('numRec');
+    if (b) { b.textContent = n; b.classList.toggle('oculto', !n); }
+    return n;
   }
   function desenharFila(itens) {
     var l = itens.filter(function (i) { return FILA === 'tudo' || i.g === FILA; }), box = document.getElementById('fila');
@@ -170,23 +202,34 @@
       if (FILTRO.f === 'equip' && !temEquip(x)) return false;
       if (FILTRO.f === 'rep' && !(x.repetidos && x.repetidos.length)) return false;
       if (FILTRO.tipo && x.tipo !== FILTRO.tipo) return false;
+      if (FILTRO.doc && !casaDoc(x)) return false;
       if (q && C.semAcento([x.motorista, x.proprietario, x.placa, x.cod, x.cpf, x.tipo].join(' ')).indexOf(q) < 0 && (x.cpf || '').replace(/\D/g, '').indexOf(q.replace(/\D/g, '') || '§') < 0) return false;
       return true;
     }).sort(function (a, b) { return a.motorista.localeCompare(b.motorista, 'pt-BR'); });
+  }
+  // Filtro por documento: CNH, CRLV, ANTT... + situação (vencido, vence, faltando, em dia)
+  var SIT_DOC = [['', 'Com problema'], ['vencido', 'Vencido'], ['vence', 'Vence em breve'], ['falta', 'Faltando'], ['ok', 'Em dia'], ['todos', 'Qualquer situação']];
+  function casaDoc(x) {
+    var st = (x.docs || {})[FILTRO.doc], e = st ? st.e : 'falta';
+    if (FILTRO.docSit === 'todos') return true;
+    if (!FILTRO.docSit) return e !== 'ok';
+    return e === FILTRO.docSit;
   }
   function telaMotoristas(id, aba) {
     var L = D.cadastros, cont = { ativos: L.filter(function (x) { return !ehInativo(x) && !ehRevisao(x); }).length, pend: L.filter(function (x) { return !ehInativo(x) && !ehRevisao(x) && temPendencia(x); }).length,
       rev: L.filter(ehRevisao).length, inativos: L.filter(ehInativo).length, todos: L.length, go: L.filter(liberadoGo).length, equip: L.filter(temEquip).length, rep: L.filter(function (x) { return x.repetidos && x.repetidos.length; }).length };
     var tiposUsados = D.tipos.concat(L.map(function (x) { return x.tipo; }).filter(function (t, i, a) { return t && D.tipos.indexOf(t) < 0 && a.indexOf(t) === i; }));
-    tela.innerHTML = '<div class="mot"><section class="cartao lista" aria-labelledby="tLst"><div class="cab">' +
+    tela.innerHTML = '<div class="mot' + (id ? ' com-ficha' : '') + '"><section class="cartao lista" aria-labelledby="tLst"><div class="cab">' +
       '<div class="linha-flex"><h1 id="tLst" class="cresce" style="font-size:22px">Motoristas</h1>' +
       '<button class="btn sec peq" id="bCodigos" title="Códigos Flex disponíveis">Códigos</button>' +
       '<a class="btn sec peq" href="#/importar" title="Importar ou exportar planilha">' + ICONE.sobe + ICONE.baixa + '</a>' +
       '<a class="btn peq" href="#/novo" aria-label="Novo motorista">' + ICONE.mais + '</a></div>' +
       '<label class="busca" style="min-width:0">' + ICONE.busca + '<span class="oculto">Buscar</span><input id="bq" placeholder="Nome, placa, código, CPF ou proprietário" value="' + esc(FILTRO.q) + '"></label>' +
-      '<div class="linha-flex" style="gap:6px">' + [['ativos', 'Ativos'], ['pend', 'Com pendência'], ['go', 'Liberados GO'], ['equip', 'Celular/chip empresa'], ['rev', 'Revisão'], ['rep', 'Repetidos'], ['inativos', 'Inativos'], ['todos', 'Todos']].filter(function (f) { return f[0] !== 'rep' || cont.rep || FILTRO.f === 'rep'; }).map(function (f) {
+      '<div class="linha-flex filtros" style="gap:6px">' + [['ativos', 'Ativos'], ['pend', 'Com pendência'], ['go', 'Liberados GO'], ['equip', 'Celular/chip empresa'], ['rev', 'Revisão'], ['rep', 'Repetidos'], ['inativos', 'Inativos'], ['todos', 'Todos']].filter(function (f) { return f[0] !== 'rep' || cont.rep || FILTRO.f === 'rep'; }).map(function (f) {
         return '<button class="pill' + (FILTRO.f === f[0] ? ' on' : '') + '" data-f="' + f[0] + '" style="height:30px;font-size:12px">' + f[1] + ' ' + cont[f[0]] + '</button>'; }).join('') +
-      '<select id="ftipo" aria-label="Tipo de veículo" style="height:30px;width:auto;font-size:12px;border-radius:15px"><option value="">Todos os tipos</option>' + tiposUsados.map(function (t) { return '<option' + (t === FILTRO.tipo ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>' +
+      '<select id="ftipo" aria-label="Tipo de veículo" style="height:30px;width:auto;font-size:12px;border-radius:15px"><option value="">Todos os tipos</option>' + tiposUsados.map(function (t) { return '<option' + (t === FILTRO.tipo ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>' +
+      '<select id="fdoc" aria-label="Documento" style="height:30px;width:auto;font-size:12px;border-radius:15px"><option value="">Todos os documentos</option>' + SIT.map(function (s) { return '<option value="' + esc(s[0]) + '"' + (s[0] === FILTRO.doc ? ' selected' : '') + '>' + esc(s[1]) + '</option>'; }).join('') + '</select>' +
+      (FILTRO.doc ? '<select id="fdocsit" aria-label="Situação do documento" style="height:30px;width:auto;font-size:12px;border-radius:15px">' + SIT_DOC.map(function (s) { return '<option value="' + s[0] + '"' + (s[0] === FILTRO.docSit ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select>' : '') + '</div>' +
       (FILTRO.f === 'equip' ? '<div class="linha-flex peq" style="background:var(--azul-cl);border-radius:8px;padding:8px 10px"><span class="cresce">Motoristas com celular e/ou chip da empresa.</span><button class="btn peq" id="impEq">Imprimir lista</button></div>' : '') +
       (FILTRO.f === 'go' ? '<div class="linha-flex peq" style="background:var(--azul-cl);border-radius:8px;padding:8px 10px"><span class="cresce">ANTT ativa = liberado para rodar e entregar em GO.</span><button class="btn peq" id="impGo">Imprimir lista</button></div>' : '') +
       '<div class="mini suave" id="qtd"></div></div><div class="itens" id="itens"></div></section>' +
@@ -195,7 +238,9 @@
       var l = filtrados();
       document.getElementById('qtd').textContent = l.length + ' cadastro' + (l.length === 1 ? '' : 's');
       document.getElementById('itens').innerHTML = l.length ? l.map(function (x) {
-        var p = pior(x);
+        var p = FILTRO.doc && !ehRevisao(x) ? sit((x.docs || {})[FILTRO.doc] || { e: 'falta' }, FILTRO.doc) : pior(x);
+        if (FILTRO.doc && p.txt.length > 22) p = { cls: p.cls, txt: p.txt.slice(0, 20) + '…' };
+        if (FILTRO.doc) p = { cls: p.cls, txt: ROT[FILTRO.doc] + ': ' + p.txt };
         return '<a class="m' + (x.id === id ? ' on' : '') + '" href="#/motoristas/' + encodeURIComponent(x.id) + '/' + aba + '"><span class="av">' + esc(iniciais(x.motorista)) + '</span>' +
           '<span class="cresce"><span class="n" style="display:block">' + esc(x.motorista) + '</span><span class="i">' + esc([x.cod || 'sem código', x.tipo, x.placa].filter(Boolean).join(' · ')) +
           (x.proprietario && C.semAcento(x.proprietario) !== C.semAcento(x.motorista) ? '<br>Dono: ' + esc(x.proprietario) : '') + (x.repetidos && x.repetidos.length ? '<br><b style="color:var(--av)">Repetido (mesmo CPF/CNPJ)</b>' : '') + '</span></span><span class="chip ' + p.cls + '">' + esc(p.txt) + '</span></a>';
@@ -205,6 +250,8 @@
     var bq = document.getElementById('bq'); bq.oninput = function () { FILTRO.q = bq.value; lista(); };
     tela.querySelectorAll('.lista [data-f]').forEach(function (b) { b.onclick = function () { FILTRO.f = b.dataset.f; telaMotoristas(id, aba); }; });
     document.getElementById('ftipo').onchange = function (e) { FILTRO.tipo = e.target.value; lista(); };
+    document.getElementById('fdoc').onchange = function (e) { FILTRO.doc = e.target.value; FILTRO.docSit = ''; telaMotoristas(id, aba); };
+    var fds = document.getElementById('fdocsit'); if (fds) fds.onchange = function (e) { FILTRO.docSit = e.target.value; lista(); };
     document.getElementById('bCodigos').onclick = function () { abrirCodigos(null); };
     var ig = document.getElementById('impGo'); if (ig) ig.onclick = function () { imprimirListaGo(filtrados()); };
     var ie = document.getElementById('impEq'); if (ie) ie.onclick = function () { imprimirListaEquip(filtrados()); };
@@ -260,7 +307,7 @@
     });
   }
   var GRUPOS = [
-    ['Motorista', [['COD/FLEX', 'Código Flex'], ['Status', 'Status', 'status'], ['Motorista', 'Nome completo'], ['Data de Nascimento', 'Nascimento', 'date'], ['CPF', 'CPF ou CNPJ', 'text', 'CPF ou CNPJ'],
+    ['Motorista', [['COD/FLEX', 'Código Flex'], ['Status', 'Status', 'status'], ['Motorista', 'Nome completo'], ['Data de Nascimento', 'Nascimento', 'date'], ['CPF', 'CPF ou CNPJ', 'text', 'CPF ou CNPJ'], ['RG', 'RG (identidade)'], ['Nome da Mãe', 'Nome da mãe'],
       ['Celular', 'Celular', 'tel', '(00) 00000-0000'], ['E-mail', 'E-mail', 'email'], ['Tipo Chave Pix', 'Tipo da chave Pix', 'pix'], ['Chave Pix', 'Chave Pix']]],
     ['Endereço', [['CEP', 'CEP', 'text', '00000-000'], ['Logradouro', 'Rua / avenida'], ['Número Endereço', 'Número'], ['Complemento', 'Complemento'], ['Bairro', 'Bairro'], ['Cidade', 'Cidade'], ['UF', 'UF', 'uf']]],
     ['Celular e chip da empresa', [['Celular Empresa', 'Usa celular da empresa', 'simnao'], ['Celular Empresa Modelo', 'Modelo do celular'], ['Celular Empresa IMEI', 'IMEI', 'text', '15 dígitos'],
@@ -293,13 +340,34 @@
   }
 
   function abrirFicha(box, id, aba) {
-    box.innerHTML = '<div class="carregando">Abrindo ficha...</div>';
+    var c = FICHA[id];
+    if (c) desenharFicha(box, id, aba, c.v);
+    else box.innerHTML = '<div class="carregando">Abrindo ficha...</div>';
+    if (c && Date.now() - c.t < FICHA_VALIDA) return;
     api('obterMotorista', '', id).then(function (v) {
+      var mudou = !c || JSON.stringify(c.v) !== JSON.stringify(v);
+      FICHA[id] = { v: v, t: Date.now() };
+      var el = document.activeElement, digitando = el && box.contains(el) && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
+      if (mudou && box.isConnected && !digitando) desenharFicha(box, id, aba, v);
+    }).catch(function (e) { if (!c) box.innerHTML = '<div class="vazio">' + esc(e.message) + '</div>'; });
+  }
+  // Depois de salvar: usa a ficha e a lista que o servidor devolveu (sem buscar tudo de novo)
+  function aplicarSalvo(r) {
+    if (r && r.cadastros) {
+      D.cadastros = r.cadastros;
+      var rev = D.cadastros.filter(ehRevisao).length, n = document.getElementById('numRev');
+      n.textContent = rev; n.classList.toggle('oculto', !rev);
+    }
+    if (r && r.motorista) FICHA[r.id] = { v: r.motorista, t: Date.now() };
+    return r && r.cadastros ? Promise.resolve() : carregar();
+  }
+  function desenharFicha(box, id, aba, v) {
+    (function () {
       var x = porId(id) || { docs: {}, status: v.Status };
       var pend = SIT.filter(function (s) { return x.docs[s[0]] && x.docs[s[0]].e !== 'ok' && s[0] !== 'CONTRATO PAMC'; }).length;
       var st = ehRevisao(x) ? ['rev', 'Aguardando revisão'] : ehInativo(x) ? ['neutro', 'Inativo'] : ['ok', 'Ativo'];
       var abas = [['docs', 'Documentos' + (pend ? ' · ' + pend + ' pendente' + (pend > 1 ? 's' : '') : '')], ['dados', 'Dados'], ['contrato', 'Contrato'], ['hist', 'Histórico']];
-      box.innerHTML = '<div class="cab"><div class="linha-flex" style="align-items:flex-start;gap:16px"><span class="av g">' + esc(iniciais(v.Motorista)) + '</span><div class="cresce">' +
+      box.innerHTML = '<div class="cab"><a class="voltar-lista" href="#/motoristas">← Lista de motoristas</a><div class="linha-flex" style="align-items:flex-start;gap:16px"><span class="av g">' + esc(iniciais(v.Motorista)) + '</span><div class="cresce">' +
         '<div class="linha-flex"><h2 style="font-size:23px">' + esc(v.Motorista) + '</h2><span class="chip ' + st[0] + '">' + st[1] + '</span>' + (v['COD/FLEX'] ? '<span class="chip neutro">Código ' + esc(v['COD/FLEX']) + '</span>' : '') +
         (/^ativ/i.test(String(v['Situação ANTT'] || '').trim()) ? '<span class="chip ok">Liberado para GO</span>' : '<span class="chip falta" title="Só com a ANTT ativa">Não liberado para GO</span>') + '</div>' +
         '<div class="suave peq" style="margin-top:4px">' + esc([v['Tipo de Veículo'], v['Placa Veículo'], v['Marca/Modelo'], v['Ano Fabricação']].filter(Boolean).join(' · ') || 'Veículo não informado') +
@@ -346,7 +414,7 @@
         C.ocupado(ba, true); api('aprovarCadastro', '', id, cod).then(function (r) { C.aviso('Cadastro aprovado com o código ' + cod + '.', 'ok'); return carregar().then(function () { ir('#/motoristas/' + encodeURIComponent(r.id) + '/docs'); }); })
           .catch(function (e) { C.ocupado(ba, false); erro(e); });
       };
-    }).catch(function (e) { box.innerHTML = '<div class="vazio">' + esc(e.message) + '</div>'; });
+    })();
   }
 
   function abaDocs(corpo, id, v, x) {
@@ -379,7 +447,7 @@
         var dados = lerForm(f); dados.Motorista = v.Motorista;
         (arq.files[0] ? C.prepararArquivo(arq.files[0], d.tipo, d.word).then(function (a) { return [a]; }) : Promise.resolve([]))
           .then(function (arqs) { return api('atualizarCadastro', '', id, dados, arqs); })
-          .then(function (r) { C.aviso(d.nome + ' atualizado.', 'ok'); return carregar().then(function () { ir('#/motoristas/' + encodeURIComponent(r.id) + '/docs'); }); })
+          .then(function (r) { C.aviso(d.nome + ' atualizado.', 'ok'); return aplicarSalvo(r).then(function () { ir('#/motoristas/' + encodeURIComponent(r.id) + '/docs'); }); })
           .catch(function (e2) { C.ocupado(bt, false); erro(e2); });
       };
     });
@@ -404,7 +472,7 @@
       e.preventDefault();
       var d = dadosDoForm(f); if (!d.Motorista) { C.aviso('Informe o nome do motorista.', 'erro'); return; }
       var bt = f.querySelector('[type=submit]'); C.ocupado(bt, true, 'Salvando...');
-      api('atualizarCadastro', '', id, d, []).then(function (r) { C.aviso('Alterações salvas.', 'ok'); return carregar().then(function () { ir('#/motoristas/' + encodeURIComponent(r.id) + '/dados'); }); })
+      api('atualizarCadastro', '', id, d, []).then(function (r) { C.aviso('Alterações salvas.', 'ok'); return aplicarSalvo(r).then(function () { ir('#/motoristas/' + encodeURIComponent(r.id) + '/dados'); }); })
         .catch(function (e2) { C.ocupado(bt, false); erro(e2); });
     };
   }
@@ -548,7 +616,10 @@
     var j = C.janela('Cobrar documentos · ' + (x.motorista || ''), '<div class="carregando">Carregando...</div>');
     api('obterMotorista', '', id).then(function (v) {
       var lista = COB.filter(function (c) { return c[0] !== 'CNH PROPRIETARIO' || donoOutro(v); });
-      j.el.innerHTML = '<p class="peq suave" style="margin-top:0">O motorista recebe um link pessoal para enviar só estes documentos, sem login.</p>' +
+      var cod = String(v['COD/FLEX'] || id), chegou = (D.recebidos || []).filter(function (a) { return String(a.id) === cod || String(a.id) === String(id); });
+      j.el.innerHTML = (chegou.length ? '<div class="revisao" style="background:#E8F6EE;color:#14532D;margin:0 0 12px"><div class="cresce"><b>Já recebido pelo link nos últimos 14 dias:</b><br>' +
+          chegou.map(function (a) { return esc(a.detalhes) + ' <span class="suave">(' + esc(quando(a.quando)) + ')</span>'; }).join('<br>') + '<br><span class="peq">Confira na aba Documentos antes de cobrar de novo.</span></div></div>' : '') +
+        '<p class="peq suave" style="margin-top:0">O motorista recebe um link pessoal para enviar só estes documentos, sem login.</p>' +
         '<div style="display:flex;flex-direction:column;gap:10px;margin:12px 0 16px">' + lista.map(function (c) {
           var s = x.docs[c[0]], marcado = c[0] === 'CNH PROPRIETARIO' ? !v['Link CNH Proprietário'] : (s && s.e !== 'ok');
           return '<label class="chk"><input type="checkbox" value="' + esc(c[0]) + '"' + (marcado ? ' checked' : '') + '>' + esc(c[1]) + (s && s.e !== 'ok' ? ' <span class="chip ' + sit(s, c[0]).cls + '">' + esc(sit(s, c[0]).txt) + '</span>' : '') + '</label>';
@@ -850,11 +921,18 @@
   function atualizarSozinho() {
     if (buscando || !D || document.visibilityState !== 'visible') return;
     var revAntes = D.cadastros.filter(ehRevisao).length;
+    var recAntes = Math.max.apply(null, (D.recebidos || []).map(function (a) { return a.quando || 0; }).concat([0]));
     buscando = true;
     carregar().then(function () {
       ultimaCarga = Date.now();
       var rev = D.cadastros.filter(ehRevisao).length;
       if (rev > revAntes) C.aviso((rev - revAntes) + ' cadastro(s) novo(s) recebido(s) pelo link.', 'ok');
+      var novosDocs = (D.recebidos || []).filter(function (a) { return a.quando > recAntes; });
+      if (novosDocs.length) {
+        C.aviso('Documento recebido: ' + novosDocs.map(function (a) { return a.motorista + ' enviou ' + a.detalhes; }).join(' · '), 'ok');
+        FICHA = {};
+        try { if (window.Notification && Notification.permission === 'granted') new Notification('Documento recebido', { body: novosDocs.map(function (a) { return a.motorista + ': ' + a.detalhes; }).join('\n'), icon: 'logo.png' }); } catch (e) {}
+      }
       var el = document.activeElement, digitando = el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
       var p = (location.hash || '#/inicio').replace(/^#\/?/, '').split('/');
       if (!digitando && !document.querySelector('.jan-fundo') && ((p[0] || 'inicio') === 'inicio' || (p[0] === 'motoristas' && !p[1]))) rota();
@@ -862,6 +940,16 @@
   }
   setInterval(function () { if (Date.now() - ultimaCarga > 55000) atualizarSozinho(); }, 15000);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && Date.now() - ultimaCarga > 20000) atualizarSozinho(); });
+
+  // celular: nome do usuário e "Sair" no topo (o menu vira barra de abas embaixo)
+  function espelharUsuario() {
+    var o = document.getElementById('usuarioInfo'), c = document.getElementById('celQuem'); if (!o || !c) return;
+    var b = o.querySelector('b'), sair = o.querySelector('a');
+    c.innerHTML = b ? '<b>' + esc(b.textContent) + '</b>' + (sair ? '<a>Sair</a>' : '') : '';
+    var cs = c.querySelector('a'); if (cs && sair) cs.onclick = function () { sair.click(); };
+  }
+  document.addEventListener('perfil-sistema', function () { setTimeout(espelharUsuario, 0); });
+  espelharUsuario();
 
   // ---------------------------------------------------------------- início
   carregar().then(function () { ultimaCarga = Date.now(); }).then(rota).catch(function (e) { if (!e.login) tela.innerHTML = '<div class="vazio">Não consegui carregar: ' + esc(e.message) + '</div>'; });

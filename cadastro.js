@@ -11,7 +11,7 @@
 
   f.innerHTML =
     '<section data-e="1"><h1>Seus dados</h1><p class="suave peq">Os campos com * são obrigatórios. O resto você pode completar depois.</p><div class="grade">' +
-      inp('Motorista', 'Nome completo *', 'text', '', ' autocomplete="name"') + inp('Data de Nascimento', 'Data de nascimento', 'date') + inp('CPF', 'CPF ou CNPJ *', 'text', 'CPF ou CNPJ') +
+      inp('Motorista', 'Nome completo *', 'text', '', ' autocomplete="name"') + inp('Data de Nascimento', 'Data de nascimento', 'date') + inp('CPF', 'CPF ou CNPJ *', 'text', 'CPF ou CNPJ') + inp('RG', 'RG (identidade)') + inp('Nome da Mãe', 'Nome da mãe') +
       inp('Celular', 'Celular (WhatsApp) *', 'tel', '(00) 00000-0000') + inp('E-mail', 'E-mail', 'email', '', ' autocomplete="email"') + sel('Tipo Chave Pix', 'Tipo da chave Pix', PIX) + inp('Chave Pix', 'Chave Pix') +
     '</div><h2 class="bloco-tit" style="margin-top:14px">Endereço</h2><div class="grade">' +
       inp('CEP', 'CEP', 'text', '00000-000') + inp('Logradouro', 'Rua / avenida') + inp('Número Endereço', 'Número') + inp('Complemento', 'Complemento') + inp('Bairro', 'Bairro') + inp('Cidade', 'Cidade') + sel('UF', 'UF', C.UFS) +
