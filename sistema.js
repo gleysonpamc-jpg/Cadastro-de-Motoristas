@@ -813,7 +813,7 @@
     return api('salvarConfig', '', parcial).then(function (r) { C.aviso(msg || 'Salvo.', 'ok'); carregar(); return r; }).catch(erro).then(function (r) { C.ocupado(btn, false); return r; });
   }
   function cfgEmpresa(box) {
-    var f = CFG.funcionarios.map(function (x) { return Object.assign({}, x); }), ativo = CFG.ativo, tt = (CFG.testemunhas || [-1, -1]).slice();
+    var f = CFG.funcionarios.map(function (x) { return Object.assign({}, x); }), ativo = CFG.ativo, tt = (CFG.testemunhas || [-1, -1]).slice(), tc = (CFG.testemunhasCel || [-1, -1]).slice();
     function des() {
       var opts = function (sel) { return '<option value="-1">Escolha</option>' + f.map(function (x, i) { return '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + esc(x.nome || '(sem nome)') + '</option>'; }).join(''); };
       box.innerHTML = '<div class="duas"><section class="cartao prin"><h2 style="margin-bottom:12px">Empresa e funcionários</h2>' +
@@ -824,18 +824,21 @@
           '<td style="text-align:center"><input type="radio" name="ativo" value="' + i + '"' + (i === ativo ? ' checked' : '') + ' aria-label="Assina"></td><td><button class="ic-btn" data-del="' + i + '" aria-label="Remover">✕</button></td></tr>'; }).join('') +
         '</tbody></table></div><button class="btn sec peq" id="cAdd" style="margin-top:10px">' + ICONE.mais + 'Adicionar funcionário</button>' +
         '<div class="grade" style="margin-top:16px"><label class="campo">Testemunha 1 do contrato<select id="t0">' + opts(tt[0]) + '</select></label><label class="campo">Testemunha 2 do contrato<select id="t1">' + opts(tt[1]) + '</select></label></div>' +
+        '<div class="grade" style="margin-top:10px"><label class="campo">Testemunha 1 do termo do celular<select id="tc0">' + opts(tc[0]) + '</select></label><label class="campo">Testemunha 2 do termo do celular<select id="tc1">' + opts(tc[1]) + '</select></label></div>' +
         '<div class="acoes-dir"><button class="btn" id="cSalvar">Salvar</button></div></section>' +
         '<section class="cartao lat" style="display:block"><h2 style="margin-bottom:12px">Logo</h2>' + (CFG.logo ? '<img src="' + CFG.logo + '" alt="Logo atual" style="max-width:100%;max-height:120px;display:block;margin-bottom:12px">' : '<p class="suave">Sem logo: as cartas mostram o nome da empresa.</p>') +
         '<label class="campo">Anexar imagem (PNG, JPG, SVG...)<input type="file" id="cLogo" accept="image/*"></label>' + (CFG.logo ? '<button class="btn sec peq" id="cRemLogo" style="margin-top:10px;color:var(--verm)">Remover logo</button>' : '') + '</section></div>';
       C.ligarMascaras(box);
       box.querySelectorAll('[data-i]').forEach(function (i) { i.oninput = function () { f[+i.dataset.i][i.dataset.k] = i.value; }; });
       box.querySelectorAll('[name=ativo]').forEach(function (r) { r.onchange = function () { ativo = +r.value; }; });
-      box.querySelectorAll('[data-del]').forEach(function (b) { b.onclick = function () { f.splice(+b.dataset.del, 1); ativo = 0; tt = [-1, -1]; des(); }; });
+      box.querySelectorAll('[data-del]').forEach(function (b) { b.onclick = function () { f.splice(+b.dataset.del, 1); ativo = 0; tt = [-1, -1]; tc = [-1, -1]; des(); }; });
       document.getElementById('t0').onchange = function (e) { tt[0] = +e.target.value; };
+      document.getElementById('tc0').onchange = function (e) { tc[0] = +e.target.value; };
+      document.getElementById('tc1').onchange = function (e) { tc[1] = +e.target.value; };
       document.getElementById('t1').onchange = function (e) { tt[1] = +e.target.value; };
       document.getElementById('cAdd').onclick = function () { f.push({ nome: '', cargo: '', cpf: '' }); des(); };
       document.getElementById('cSalvar').onclick = function (e) {
-        salvarCfg({ empresa: document.getElementById('cEmp').value, codigoInicial: document.getElementById('cCodIni').value, funcionarios: f, ativo: ativo, testemunhas: tt }, e.currentTarget).then(function () { return api('obterConfig', ''); }).then(function (c) { if (c) { CFG = c; } });
+        salvarCfg({ empresa: document.getElementById('cEmp').value, codigoInicial: document.getElementById('cCodIni').value, funcionarios: f, ativo: ativo, testemunhas: tt, testemunhasCel: tc }, e.currentTarget).then(function () { return api('obterConfig', ''); }).then(function (c) { if (c) { CFG = c; } });
       };
       document.getElementById('cLogo').onchange = function (e) {
         var file = e.target.files[0]; if (!file) return;
@@ -927,7 +930,7 @@
       '<label class="campo">Valor padrão do aparelho (R$)<input name="valor" value="' + esc(String(tc.valor || '').replace('.', ',')) + '"></label><label class="campo">Cidade na assinatura<input name="local" value="' + esc(tc.local) + '"></label>' +
       '<label class="campo">Foro<input name="foro" value="' + esc(tc.foro) + '"></label></div>' +
       '<label class="campo" style="margin-top:12px">Sede (como aparece no termo)<textarea name="sede" rows="2">' + esc(tc.sede) + '</textarea></label>' +
-      '<p class="mini suave">As testemunhas do termo são as mesmas do contrato (Configurações → Empresa). Preencha o RG delas lá.</p>' +
+      '<p class="mini suave">As testemunhas do termo são escolhidas em Configurações → Empresa, separadas das do contrato. Preencha o RG delas lá.</p>' +
       '<div class="acoes-dir"><button class="btn" type="submit">Salvar</button></div></form>';
     var ftc = document.getElementById('fTc');
     ftc.onsubmit = function (ev) { ev.preventDefault(); salvarCfg({ termoCel: lerForm(ftc) }, ftc.querySelector('[type=submit]'), 'Termo do celular salvo.'); };
