@@ -323,6 +323,8 @@
       ['Celular', 'Celular', 'tel', '(00) 00000-0000'], ['E-mail', 'E-mail', 'email'], ['Tipo Chave Pix', 'Tipo da chave Pix', 'pix'], ['Chave Pix', 'Chave Pix']]],
     ['Endereço', [['CEP', 'CEP', 'text', '00000-000'], ['Logradouro', 'Rua / avenida'], ['Número Endereço', 'Número'], ['Complemento', 'Complemento'], ['Bairro', 'Bairro'], ['Cidade', 'Cidade'], ['UF', 'UF', 'uf']]],
     ['Celular e chip da empresa', [['Celular Empresa', 'Usa celular da empresa', 'simnao'], ['Celular Empresa Modelo', 'Modelo do celular'], ['Celular Empresa IMEI', 'IMEI', 'text', '15 dígitos'],
+      ['Celular Empresa Pulsus', 'Nº Pulsus'], ['Celular Empresa Valor', 'Valor do aparelho (R$)', 'text', 'padrão das Configurações'],
+      ['Celular Empresa Adaptador', 'Entregou adaptador (tomada)', 'simnao'], ['Celular Empresa Cabo', 'Entregou cabo', 'simnao'], ['Celular Empresa Obs', 'Observação (sai no termo)'],
       ['Chip Empresa', 'Usa chip da empresa', 'simnao'], ['Chip Empresa Número', 'Número do chip', 'tel', '(00) 00000-0000'], ['Equipamento Entregue em', 'Entregue em', 'date'], ['Equipamento Devolvido em', 'Devolvido em', 'date']]],
     ['Veículo', [['Placa Veículo', 'Placa'], ['Tipo de Veículo', 'Tipo de veículo', 'tipo'], ['Marca/Modelo', 'Marca / modelo'], ['Renavam', 'Renavam'], ['Chassi', 'Chassi'], ['Ano Fabricação', 'Ano de fabricação', 'number'], ['Cor', 'Cor'], ['CARGA MÁXIMA (KG)', 'Carga máxima (kg)', 'number'], ['PAMCARY', 'PAMCARY', 'sit3'], ['Monitoramento', 'Monitoramento', 'sit3']]]
   ];
@@ -400,6 +402,7 @@
           '<label class="campo" style="width:150px;color:inherit">Código Flex<input id="codAprov" inputmode="numeric" style="font-size:17px;font-weight:700"></label><button class="btn" id="bAprov">Aprovar</button></div>' : '') +
         '<div class="linha-flex" style="gap:8px">' +
           '<button class="btn" id="bCob">Cobrar documentos' + (pend ? ' (' + pend + ')' : '') + '</button>' +
+          (/^sim$/i.test(v['Celular Empresa'] || '') ? '<button class="btn sec" id="bTermoCel">Termo do celular</button>' : '') +
           '<button class="btn sec" id="bFicha">Imprimir ficha (2 folhas)</button><button class="btn sec" id="bCarta">Carta de pendências</button>' +
           '<button class="btn sec" id="bZip">' + ICONE.baixa + 'Arquivos (ZIP)</button>' +
           '<button class="btn sec" id="bPdf">Salvar ficha em PDF no Drive</button>' +
@@ -412,6 +415,15 @@
       else if (aba === 'hist') abaHistorico(corpo, id);
       else abaDocs(corpo, id, v, x);
       document.getElementById('bCob').onclick = function () { abrirCobranca(id); };
+      var btc = document.getElementById('bTermoCel');
+      if (btc) btc.onclick = function () {
+        var falta = [['Celular Empresa Modelo', 'modelo'], ['RG', 'RG'], ['CPF', 'CPF'], ['Celular Empresa Pulsus', 'Nº Pulsus']].filter(function (c) { return !String(v[c[0]] || '').trim(); }).map(function (c) { return c[1]; });
+        var j = C.janela('Termo de responsabilidade do celular', (falta.length ? '<div class="revisao" style="margin:0 0 12px;background:var(--av-bg);color:var(--av)"><div class="cresce">Ainda sem: <b>' + esc(falta.join(', ')) + '</b>. Esses campos saem em branco; preencha na aba Dados (grupo Celular e chip da empresa).</div></div>' : '') +
+          '<p class="peq suave" style="margin-top:0">Termo de Responsabilidade, Entrega e Empréstimo preenchido com os dados do motorista e do aparelho. A impressão sai em 2 vias (2 páginas cada).</p>' +
+          '<div class="linha-flex" style="gap:8px"><button class="btn" id="tcImp">Imprimir (2 vias)</button><button class="btn sec" id="tcPasta">Salvar PDF na pasta</button></div>');
+        j.el.querySelector('#tcImp').onclick = function (e) { var b = e.currentTarget; C.ocupado(b, true); api('termoCelular', '', id).then(function (h) { C.imprimir(h); }).catch(erro).then(function () { C.ocupado(b, false); }); };
+        j.el.querySelector('#tcPasta').onclick = function (e) { var b = e.currentTarget; C.ocupado(b, true, 'Salvando...'); api('salvarTermoCelular', '', id).then(function (r) { C.aviso('Termo salvo na pasta do motorista.', 'ok'); if (r && r.url) window.open(r.url, '_blank'); }).catch(erro).then(function () { C.ocupado(b, false); }); };
+      };
       document.getElementById('bFicha').onclick = function (e) { var b = e.currentTarget; C.ocupado(b, true); api('gerarFicha', '', id).then(function (h) { C.imprimir(h); }).catch(erro).then(function () { C.ocupado(b, false); }); };
       document.getElementById('bCarta').onclick = function (e) { var b = e.currentTarget; C.ocupado(b, true); api('buscarMotorista', '', id).then(function (m) { C.imprimir(cartaHtml(m)); }).catch(erro).then(function () { C.ocupado(b, false); }); };
       document.getElementById('bZip').onclick = function (e) {
@@ -807,8 +819,8 @@
       box.innerHTML = '<div class="duas"><section class="cartao prin"><h2 style="margin-bottom:12px">Empresa e funcionários</h2>' +
         '<div class="grade"><label class="campo">Nome da empresa (rodapé das cartas)<input id="cEmp" value="' + esc(CFG.empresa) + '"></label>' +
         '<label class="campo">Códigos Flex começam em<input id="cCodIni" type="number" min="1" value="' + esc(CFG.codigoInicial || 2001) + '"></label></div>' +
-        '<div class="tab-box" style="margin-top:16px"><table class="t"><thead><tr><th>Nome</th><th>Cargo</th><th>CPF</th><th>Assina as cartas</th><th></th></tr></thead><tbody>' +
-        f.map(function (x, i) { return '<tr><td><input data-i="' + i + '" data-k="nome" value="' + esc(x.nome) + '" aria-label="Nome"></td><td><input data-i="' + i + '" data-k="cargo" value="' + esc(x.cargo) + '" aria-label="Cargo"></td><td><input data-i="' + i + '" data-k="cpf" name="cpf" value="' + esc(x.cpf || '') + '" aria-label="CPF"></td>' +
+        '<div class="tab-box" style="margin-top:16px"><table class="t"><thead><tr><th>Nome</th><th>Cargo</th><th>CPF</th><th>RG</th><th>Assina as cartas</th><th></th></tr></thead><tbody>' +
+        f.map(function (x, i) { return '<tr><td><input data-i="' + i + '" data-k="nome" value="' + esc(x.nome) + '" aria-label="Nome"></td><td><input data-i="' + i + '" data-k="cargo" value="' + esc(x.cargo) + '" aria-label="Cargo"></td><td><input data-i="' + i + '" data-k="cpf" name="cpf" value="' + esc(x.cpf || '') + '" aria-label="CPF"></td><td><input data-i="' + i + '" data-k="rg" value="' + esc(x.rg || '') + '" aria-label="RG" placeholder="Ex.: 1855954 SSPDF"></td>' +
           '<td style="text-align:center"><input type="radio" name="ativo" value="' + i + '"' + (i === ativo ? ' checked' : '') + ' aria-label="Assina"></td><td><button class="ic-btn" data-del="' + i + '" aria-label="Remover">✕</button></td></tr>'; }).join('') +
         '</tbody></table></div><button class="btn sec peq" id="cAdd" style="margin-top:10px">' + ICONE.mais + 'Adicionar funcionário</button>' +
         '<div class="grade" style="margin-top:16px"><label class="campo">Testemunha 1 do contrato<select id="t0">' + opts(tt[0]) + '</select></label><label class="campo">Testemunha 2 do contrato<select id="t1">' + opts(tt[1]) + '</select></label></div>' +
@@ -898,6 +910,7 @@
     }).catch(function (e) { box.innerHTML = '<div class="vazio">' + esc(e.message) + '</div>'; });
   }
   function cfgContratos(box) {
+    var tc = CFG.termoCel || {};
     var e = CFG.endereco || {}, end = { CEP: e.cep, Logradouro: e.logradouro, 'Número Endereço': e.numero, Complemento: e.complemento, Bairro: e.bairro, Cidade: e.cidade, UF: e.uf };
     var st = function (m, nome) { return m && m.ok ? '<span class="chip ok">Enviado</span> <a href="' + esc(m.url) + '" target="_blank" rel="noopener">' + esc(m.nome) + '</a>' : '<span class="chip falta">' + nome + ' não enviado</span>'; };
     box.innerHTML = '<div class="duas"><form class="cartao prin" id="fCt"><h2 style="margin-bottom:12px">Contratante (entra no contrato)</h2><div class="grade">' +
@@ -908,7 +921,16 @@
       '<section class="cartao lat" style="display:block"><h2 style="margin-bottom:12px">Modelos (.docx)</h2>' +
       '<p class="peq">Contrato: ' + st(CFG.modelo, 'Contrato') + '</p><label class="campo">Enviar modelo do contrato<input type="file" accept=".docx" data-mod="contrato"></label>' +
       '<p class="peq" style="margin-top:16px">Termo do motorista: ' + st(CFG.modeloTermo, 'Termo') + '</p><label class="campo">Enviar modelo do termo<input type="file" accept=".docx" data-mod="termo"></label>' +
-      '<p class="mini suave">Use os arquivos Modelo_Contrato.docx e Modelo_Termo_Motorista.docx. Não edite o texto dentro das chaves {{ }}.</p></section></div>';
+      '<p class="mini suave">Use os arquivos Modelo_Contrato.docx e Modelo_Termo_Motorista.docx. Não edite o texto dentro das chaves {{ }}.</p></section></div>' +
+      '<form class="cartao" id="fTc" style="margin-top:18px"><h2 style="margin-bottom:12px">Termo do celular da empresa</h2><div class="grade">' +
+      '<label class="campo">Empresa dona do aparelho<input name="razao" value="' + esc(tc.razao) + '"></label><label class="campo">CNPJ<input name="cnpj" value="' + esc(tc.cnpj) + '"></label>' +
+      '<label class="campo">Valor padrão do aparelho (R$)<input name="valor" value="' + esc(String(tc.valor || '').replace('.', ',')) + '"></label><label class="campo">Cidade na assinatura<input name="local" value="' + esc(tc.local) + '"></label>' +
+      '<label class="campo">Foro<input name="foro" value="' + esc(tc.foro) + '"></label></div>' +
+      '<label class="campo" style="margin-top:12px">Sede (como aparece no termo)<textarea name="sede" rows="2">' + esc(tc.sede) + '</textarea></label>' +
+      '<p class="mini suave">As testemunhas do termo são as mesmas do contrato (Configurações → Empresa). Preencha o RG delas lá.</p>' +
+      '<div class="acoes-dir"><button class="btn" type="submit">Salvar</button></div></form>';
+    var ftc = document.getElementById('fTc');
+    ftc.onsubmit = function (ev) { ev.preventDefault(); salvarCfg({ termoCel: lerForm(ftc) }, ftc.querySelector('[type=submit]'), 'Termo do celular salvo.'); };
     var f = document.getElementById('fCt'); C.ligarMascaras(f); C.ligarCep(f, '');
     document.getElementById('ctMontar').onclick = function () {
       var d = lerForm(f);
