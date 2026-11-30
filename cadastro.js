@@ -21,9 +21,11 @@
       inp('Marca/Modelo', 'Marca / modelo') + inp('Ano Fabricação', 'Ano de fabricação', 'number') + inp('Cor', 'Cor') + inp('Renavam', 'Renavam', 'text', '', ' inputmode="numeric"') + inp('Chassi', 'Chassi', 'text', '', ' maxlength="17"') + inp('CARGA MÁXIMA (KG)', 'Carga máxima (kg)', 'number') +
     '</div><h2 class="bloco-tit" style="margin-top:14px">Proprietário do veículo</h2><label class="chk"><input type="checkbox" id="mesmo" checked>O veículo é meu (sou o proprietário)</label>' +
     '<div id="dono" class="oculto" style="margin-top:10px"><div class="grade">' +
-      inp('Proprietário', 'Nome ou razão social *') + inp('CPF Proprietário', 'CPF ou CNPJ *') + inp('Celular Proprietário', 'Celular', 'tel') + inp('E-mail Proprietário', 'E-mail', 'email') +
-      sel('Tipo Chave Pix Proprietário', 'Tipo da chave Pix', PIX) + inp('Chave Pix Proprietário', 'Chave Pix') + inp('CEP Proprietário', 'CEP *') + inp('Logradouro Proprietário', 'Rua / avenida *') +
-      inp('Número Proprietário', 'Número') + inp('Complemento Proprietário', 'Complemento') + inp('Bairro Proprietário', 'Bairro *') + inp('Cidade Proprietário', 'Cidade *') + sel('UF Proprietário', 'UF *', C.UFS) +
+      inp('Proprietário', 'Nome ou razão social *') + inp('CPF Proprietário', 'CPF ou CNPJ *') + inp('RG Proprietário', 'RG (identidade)') + inp('Nome da Mãe Proprietário', 'Nome da mãe') +
+      inp('Celular Proprietário', 'Celular', 'tel') + inp('E-mail Proprietário', 'E-mail', 'email') + sel('Tipo Chave Pix Proprietário', 'Tipo da chave Pix', PIX) + inp('Chave Pix Proprietário', 'Chave Pix') +
+    '</div><h2 class="bloco-tit" style="margin-top:14px">Endereço do proprietário</h2><label class="chk"><input type="checkbox" id="mesmoEnd">Mesmo endereço do motorista</label><div class="grade" id="endDono" style="margin-top:8px">' +
+      inp('CEP Proprietário', 'CEP *') + inp('Logradouro Proprietário', 'Rua / avenida *') + inp('Número Proprietário', 'Número') + inp('Complemento Proprietário', 'Complemento') +
+      inp('Bairro Proprietário', 'Bairro *') + inp('Cidade Proprietário', 'Cidade *') + sel('UF Proprietário', 'UF *', C.UFS) +
     '</div><div class="doc-c" style="margin-top:12px"><b>CNH do proprietário</b><div class="grade">' + inp('Número CNH Proprietário', 'Número') + inp('CNH Validade Proprietário', 'Validade', 'date') + '</div>' + arqBox('CNH PROPRIETARIO') + '</div>' +
     '<p class="peq suave">O contrato fica no nome do proprietário. Você (motorista) aceita um termo de 1 folha.</p></div></section>' +
     '<section data-e="3" class="oculto"><h1>Documentos</h1><p class="suave peq">Tire uma foto ou escolha o arquivo: fotos viram PDF sozinhas. Se não tiver algum agora, pode pular.</p>' +
@@ -41,6 +43,12 @@
       '<p class="mini suave">Seus dados são usados só para o cadastro na empresa. Depois de enviar, a empresa confere e aprova.</p></section>';
 
   C.ligarMascaras(f); C.ligarCep(f, ''); C.ligarCep(f, ' Proprietário');
+  // "Mesmo endereço do motorista": copia CEP, rua, número... para o bloco do proprietário
+  var mEnd = f.querySelector('#mesmoEnd');
+  mEnd.onchange = function () {
+    var par = [['CEP', 'CEP Proprietário'], ['Logradouro', 'Logradouro Proprietário'], ['Número Endereço', 'Número Proprietário'], ['Complemento', 'Complemento Proprietário'], ['Bairro', 'Bairro Proprietário'], ['Cidade', 'Cidade Proprietário'], ['UF', 'UF Proprietário']];
+    par.forEach(function (p) { var o = f.querySelector('[name="' + p[0] + '"]'), d = f.querySelector('[name="' + p[1] + '"]'); if (o && d && mEnd.checked) d.value = o.value; if (d) d.readOnly = mEnd.checked && d.tagName !== 'SELECT'; });
+  };
   var mesmo = document.getElementById('mesmo'), dono = document.getElementById('dono');
   mesmo.onchange = function () { dono.classList.toggle('oculto', mesmo.checked); };
   f.querySelectorAll('input[type=file]').forEach(function (i) {

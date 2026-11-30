@@ -328,9 +328,10 @@
       ['Chip Empresa', 'Usa chip da empresa', 'simnao'], ['Chip Empresa Número', 'Número do chip', 'tel', '(00) 00000-0000'], ['Equipamento Entregue em', 'Entregue em', 'date'], ['Equipamento Devolvido em', 'Devolvido em', 'date']]],
     ['Veículo', [['Placa Veículo', 'Placa'], ['Tipo de Veículo', 'Tipo de veículo', 'tipo'], ['Marca/Modelo', 'Marca / modelo'], ['Renavam', 'Renavam'], ['Chassi', 'Chassi'], ['Ano Fabricação', 'Ano de fabricação', 'number'], ['Cor', 'Cor'], ['CARGA MÁXIMA (KG)', 'Carga máxima (kg)', 'number'], ['PAMCARY', 'PAMCARY', 'sit3'], ['Monitoramento', 'Monitoramento', 'sit3']]]
   ];
-  var DONO = [['Proprietário', 'Nome ou razão social'], ['CPF Proprietário', 'CPF / CNPJ'], ['Celular Proprietário', 'Celular', 'tel'], ['E-mail Proprietário', 'E-mail', 'email'], ['Tipo Chave Pix Proprietário', 'Tipo da chave Pix', 'pix'],
+  var DONO = [['Proprietário', 'Nome ou razão social'], ['CPF Proprietário', 'CPF / CNPJ'], ['RG Proprietário', 'RG (identidade)'], ['Nome da Mãe Proprietário', 'Nome da mãe'], ['Celular Proprietário', 'Celular', 'tel'], ['E-mail Proprietário', 'E-mail', 'email'], ['Tipo Chave Pix Proprietário', 'Tipo da chave Pix', 'pix'],
     ['Chave Pix Proprietário', 'Chave Pix'], ['CEP Proprietário', 'CEP'], ['Logradouro Proprietário', 'Rua / avenida'], ['Número Proprietário', 'Número'], ['Complemento Proprietário', 'Complemento'],
     ['Bairro Proprietário', 'Bairro'], ['Cidade Proprietário', 'Cidade'], ['UF Proprietário', 'UF', 'uf']];
+  function iEndDono() { return DONO.findIndex(function (c) { return c[0] === 'CEP Proprietário'; }); }
   function formCadastro(v, novo) {
     var ordem = [GRUPOS[0], GRUPOS[1], GRUPOS[3], GRUPOS[2]];
     var g = ordem.map(function (gr) {
@@ -339,7 +340,8 @@
     }).join('<div class="sep"></div>');
     var outro = donoOutro(v);
     return g + '<div class="sep"></div><div class="linha-flex"><div class="bloco-tit cresce">Proprietário do veículo</div><label class="chk"><input type="checkbox" id="mesmoDono"' + (outro ? '' : ' checked') + '>O proprietário é o próprio motorista</label></div>' +
-      '<div id="camposDono" class="' + (outro ? '' : 'oculto') + '"><div class="grade" style="margin-top:8px">' + DONO.map(function (c) { return campoHtml(c, v); }).join('') + '</div>' +
+      '<div id="camposDono" class="' + (outro ? '' : 'oculto') + '"><div class="grade" style="margin-top:8px">' + DONO.slice(0, iEndDono()).map(function (c) { return campoHtml(c, v); }).join('') + '</div>' +
+        '<div class="bloco-tit" style="margin-top:12px">Endereço do proprietário</div><div class="grade" style="margin-top:6px">' + DONO.slice(iEndDono()).map(function (c) { return campoHtml(c, v); }).join('') + '</div>' +
       '<p class="peq suave">O contrato sai no nome do proprietário; o motorista aceita o termo de 1 folha.</p></div>' +
       '<div class="sep"></div><div class="grade">' + campoHtml(['Observações', 'Observações', 'area'], v) + '</div>';
   }
