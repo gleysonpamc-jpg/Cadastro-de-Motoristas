@@ -16,7 +16,7 @@
       return orig.apply(null, arguments).then(function (r) { if (!LEITURAS.test(acao)) FICHA = {}; return r; });   // algo mudou: fichas guardadas saem
     };
   })(C.api);
-  var FILA = 'tudo', FILA_MAX = 40;
+  var FILA = 'tudo', FILA_MAX = 40, FILA_DOC = '';
   var ehAdmin = function () { return window.PERFIL_SISTEMA === 'admin'; };
 
   var SIT = [['CNH-DATA DE VALIDADE', 'CNH'], ['CRLV', 'CRLV'], ['ANTT', 'ANTT'], ['CVV: VIGILANCIA', 'Vigilância'], ['NADA COSTA', 'Nada Consta'], ['RESIDENCIA', 'Residência'], ['CONTRATO PAMC', 'Contrato']];
@@ -102,7 +102,7 @@
         var st = (x.docs || {})[s[0]]; if (!st || st.e === 'ok') return;
         var g = st.e === 'vencido' ? 'venc' : st.e === 'vence' ? 'vence' : 'falta', si = sit(st, s[0]);
         if (si.txt === 'Sem calendário') return;
-        out.push({ g: g, ord: g === 'venc' ? 0 : g === 'vence' ? 1 : 3, d: st.d == null ? 999 : st.d, tag: si.txt.length > 22 ? si.txt.slice(0, 20) + '…' : si.txt, cls: si.cls,
+        out.push({ doc: s[0], g: g, ord: g === 'venc' ? 0 : g === 'vence' ? 1 : 3, d: st.d == null ? 999 : st.d, tag: si.txt.length > 22 ? si.txt.slice(0, 20) + '…' : si.txt, cls: si.cls,
           tit: ROT[s[0]] + ' · ' + quem, det: st.m ? curto(st.m) : '', acao: s[0] === 'CONTRATO PAMC' ? 'Abrir contrato' : 'Cobrar',
           href: '#/motoristas/' + x.id + '/' + (s[0] === 'CONTRATO PAMC' ? 'contrato' : 'docs'), cobrar: s[0] !== 'CONTRATO PAMC' && s[0] !== 'ANTT' ? x.id : '',
           antt: s[0] === 'ANTT' ? String(x.cpf || '').replace(/\D/g, '') || '-' : '' });
@@ -114,7 +114,7 @@
     var L = D.cadastros, ativos = L.filter(function (x) { return !ehInativo(x) && !ehRevisao(x); });
     var veic = ativos.filter(function (x) { return x.placa || x.tipo; }), carga = ativos.reduce(function (s, x) { return s + (x.carga || 0); }, 0);
     var emDia = ativos.length ? Math.round(100 * ativos.filter(function (x) { return !temPendencia(x); }).length / ativos.length) : 0;
-    var rev = L.filter(ehRevisao).length, itens = itensFila();
+    var rev = L.filter(ehRevisao).length, todosItens = itensFila(), itens = FILA_DOC ? todosItens.filter(function (i) { return i.doc === FILA_DOC; }) : todosItens;
     var cont = { tudo: itens.length, venc: 0, vence: 0, falta: 0, rev: 0 }; itens.forEach(function (i) { cont[i.g]++; });
     var tipos = {}; veic.forEach(function (x) { var t = x.tipo || 'Sem tipo'; tipos[t] = (tipos[t] || 0) + 1; });
     var tl = Object.keys(tipos).sort(function (a, b) { return tipos[b] - tipos[a]; }), max = Math.max.apply(null, tl.map(function (t) { return tipos[t]; }).concat([1]));
@@ -132,7 +132,9 @@
       '<div class="duas"><section class="cartao prin" aria-labelledby="tFila">' +
         '<div class="linha-flex" style="margin-bottom:6px"><h2 id="tFila" class="sec-tit cresce">Precisa de você</h2>' +
         [['tudo', 'Tudo'], ['venc', 'Vencidos'], ['vence', 'Vencendo'], ['falta', 'Faltando'], ['rev', 'Revisão']].map(function (f) {
-          return '<button class="pill' + (FILA === f[0] ? ' on' : '') + '" data-fila="' + f[0] + '">' + f[1] + ' · ' + cont[f[0]] + '</button>'; }).join('') + '</div>' +
+          return '<button class="pill' + (FILA === f[0] ? ' on' : '') + '" data-fila="' + f[0] + '">' + f[1] + ' · ' + cont[f[0]] + '</button>'; }).join('') +
+          '<select id="filaDoc" aria-label="Filtrar por documento" style="height:30px;width:auto;font-size:12px;border-radius:15px"><option value="">Todos os documentos</option>' +
+          SIT.map(function (d) { var n = todosItens.filter(function (i) { return i.doc === d[0]; }).length; return '<option value="' + esc(d[0]) + '"' + (FILA_DOC === d[0] ? ' selected' : '') + '>' + esc(d[1]) + ' · ' + n + '</option>'; }).join('') + '</select></div>' +
         '<div id="fila"></div></section>' +
         '<div class="lat">' + cartaoRecebidos() + '<section class="cartao" aria-labelledby="tFrota"><h2 id="tFrota" style="margin-bottom:12px">Frota por tipo</h2>' +
           (tl.length ? '<div class="barras">' + tl.map(function (t) { return '<button class="b" data-tipo="' + esc(t) + '" title="Ver ' + esc(t) + '"><span>' + Math.round(100 * tipos[t] / veic.length) + '%</span><i style="height:' + Math.max(4, Math.round(100 * tipos[t] / max)) + '%"></i></button>'; }).join('') + '</div>' +
@@ -148,6 +150,7 @@
     setTimeout(function () { if (((location.hash || '#/inicio').replace(/^#\/?/, '').split('/')[0] || 'inicio') === 'inicio') { marcarRecebidosVistos(); contarRecebidosNovos(); } }, 4000);
     var bn = document.getElementById('bNotif');
     if (bn) bn.onclick = function () { Notification.requestPermission().then(function (p) { C.aviso(p === 'granted' ? 'Pronto: o computador vai avisar quando chegar documento (com o sistema aberto).' : 'Notificações não permitidas no navegador.', p === 'granted' ? 'ok' : 'erro'); telaInicio(); }); };
+    document.getElementById('filaDoc').onchange = function (e) { FILA_DOC = e.target.value; FILA_MAX = 40; telaInicio(); };
     tela.querySelectorAll('[data-fila]').forEach(function (b) { b.onclick = function () { FILA = b.dataset.fila; FILA_MAX = 40; telaInicio(); }; });
     tela.querySelectorAll('.kpi[data-f]').forEach(function (b) { b.onclick = function () { FILTRO = { q: '', f: b.dataset.f, tipo: '' }; ir('#/motoristas'); }; });
     tela.querySelectorAll('[data-tipo]').forEach(function (b) { b.onclick = function () { FILTRO = { q: '', f: 'ativos', tipo: b.dataset.tipo === 'Sem tipo' ? '' : b.dataset.tipo }; ir('#/motoristas'); }; });
