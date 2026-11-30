@@ -193,4 +193,9 @@ table.t td input,table.t td select{height:36px}
   .jan-corpo{padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
   #avisos{left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));max-width:none}
   .contrato-txt{font-size:14px;max-height:55vh}
+  /* filtros por documento/tipo: caixas grandes, uma por linha */
+  .filtros-sel{flex-wrap:wrap}
+  .filtros-sel select,#filaDoc{flex:1 1 100%!important;width:100%!important;height:42px!important;font-size:15px!important;border-radius:10px!important}
+  #filaDoc{margin-top:4px}
+  .lista a.m .chip{max-width:40%;white-space:normal;text-align:center;line-height:1.25}
 }
