@@ -22,6 +22,7 @@ label.chk{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
 .ic-btn:hover{background:var(--azul-cl)}
 .chip{display:inline-block;font-size:12px;font-weight:600;padding:4px 9px;border-radius:6px;white-space:nowrap}
 .chip.ok{background:var(--ok-bg);color:var(--ok)}.chip.vence{background:var(--av-bg);color:var(--av)}.chip.vencido,.chip.falta{background:var(--ve-bg);color:var(--ve)}
+.chip.ct-ass{background:#FFE8D1;color:#9A4A00}.chip.ct-cart{background:#EDE4FF;color:#5B2DB3}.chip.ct-ok{background:#D9F2E3;color:#11663A;box-shadow:inset 0 0 0 1px #8FD1AA}
 .chip.rev{background:var(--rv-bg);color:var(--rv)}.chip.neutro{background:var(--nt-bg);color:var(--nt)}
 .pill{height:34px;padding:0 13px;border-radius:17px;border:1px solid var(--borda);background:#fff;font-size:13px;cursor:pointer}
 a.pill{color:var(--texto);text-decoration:none;display:inline-flex;align-items:center}

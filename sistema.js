@@ -37,6 +37,7 @@
   // situação -> { cls, txt }
   function sit(s, chave) {
     if (!s) return { cls: 'neutro', txt: '—' };
+    if (chave === 'CONTRATO PAMC' && s.etapa) return ETAPA_CHIP[s.etapa] || { cls: 'neutro', txt: s.etapa };
     if (s.e === 'ok') return { cls: 'ok', txt: chave === 'CONTRATO PAMC' ? 'Aceito' : chave === 'ANTT' ? 'Ativa' : 'Em dia' };
     if (s.e === 'vence') return { cls: 'vence', txt: s.d === 0 ? 'Vence hoje' : 'Vence em ' + (s.t || s.d + ' dias') };
     if (s.e === 'vencido') return { cls: 'vencido', txt: chave === 'ANTT' && s.m ? curto(s.m.replace(/^ANTT /, '')) : 'Vencido' + (s.t ? ' há ' + s.t : '') };
@@ -45,6 +46,10 @@
     if (chave === 'ANTT') return { cls: 'falta', txt: 'Não consultada' };
     return { cls: 'falta', txt: s.m ? 'Faltam dados' : 'Faltando' };
   }
+  // Contrato PAMC: etapas do processo, cada uma com sua cor
+  var ETAPAS_CONTRATO = ['Aguardando assinatura dos contratantes', 'Aguardando autenticação no cartório', 'Autenticado no cartório'];
+  var ETAPA_CHIP = { 'Aguardando assinatura dos contratantes': { cls: 'ct-ass', txt: 'Aguard. assinaturas' },
+    'Aguardando autenticação no cartório': { cls: 'ct-cart', txt: 'Aguard. cartório' }, 'Autenticado no cartório': { cls: 'ct-ok', txt: 'Autenticado' } };
   function pior(x) {
     if (ehRevisao(x)) return { cls: 'rev', txt: 'Revisar' };
     if (ehInativo(x)) return { cls: 'neutro', txt: 'Inativo' };
@@ -53,6 +58,7 @@
     var v = ks.filter(function (k) { return d[k].e === 'vence'; }).map(function (k) { return d[k].d; }).sort(function (a, b) { return a - b; });
     if (v.length) return { cls: 'vence', txt: 'Vence ' + v[0] + 'd' };
     if (ks.some(function (k) { return d[k].e === 'falta'; })) return { cls: 'falta', txt: 'Pendente' };
+    if (d['CONTRATO PAMC'] && d['CONTRATO PAMC'].e === 'proc') return sit(d['CONTRATO PAMC'], 'CONTRATO PAMC');
     return { cls: 'ok', txt: 'Em dia' };
   }
   var liberadoGo = function (x) { return !ehInativo(x) && !ehRevisao(x) && /^ativ/i.test(String(x.anttSit || '').trim()); };
@@ -100,9 +106,9 @@
       if (ehInativo(x)) return;
       SIT.forEach(function (s) {
         var st = (x.docs || {})[s[0]]; if (!st || st.e === 'ok') return;
-        var g = st.e === 'vencido' ? 'venc' : st.e === 'vence' ? 'vence' : 'falta', si = sit(st, s[0]);
+        var g = st.e === 'vencido' ? 'venc' : st.e === 'vence' ? 'vence' : st.e === 'proc' ? 'contr' : 'falta', si = sit(st, s[0]);
         if (si.txt === 'Sem calendário') return;
-        out.push({ doc: s[0], g: g, ord: g === 'venc' ? 0 : g === 'vence' ? 1 : 3, d: st.d == null ? 999 : st.d, tag: si.txt.length > 22 ? si.txt.slice(0, 20) + '…' : si.txt, cls: si.cls,
+        out.push({ doc: s[0], g: g, ord: g === 'venc' ? 0 : g === 'vence' ? 1 : g === 'contr' ? 4 : 3, d: st.d == null ? 999 : st.d, tag: si.txt.length > 22 ? si.txt.slice(0, 20) + '…' : si.txt, cls: si.cls,
           tit: ROT[s[0]] + ' · ' + quem, det: st.m ? curto(st.m) : '', acao: s[0] === 'CONTRATO PAMC' ? 'Abrir contrato' : 'Cobrar',
           href: '#/motoristas/' + x.id + '/' + (s[0] === 'CONTRATO PAMC' ? 'contrato' : 'docs'), cobrar: s[0] !== 'CONTRATO PAMC' && s[0] !== 'ANTT' ? x.id : '',
           antt: s[0] === 'ANTT' ? String(x.cpf || '').replace(/\D/g, '') || '-' : '' });
@@ -115,7 +121,7 @@
     var veic = ativos.filter(function (x) { return x.placa || x.tipo; }), carga = ativos.reduce(function (s, x) { return s + (x.carga || 0); }, 0);
     var emDia = ativos.length ? Math.round(100 * ativos.filter(function (x) { return !temPendencia(x); }).length / ativos.length) : 0;
     var rev = L.filter(ehRevisao).length, todosItens = itensFila(), itens = FILA_DOC ? todosItens.filter(function (i) { return i.doc === FILA_DOC; }) : todosItens;
-    var cont = { tudo: itens.length, venc: 0, vence: 0, falta: 0, rev: 0 }; itens.forEach(function (i) { cont[i.g]++; });
+    var cont = { tudo: itens.length, venc: 0, vence: 0, falta: 0, rev: 0, contr: 0 }; itens.forEach(function (i) { cont[i.g]++; });
     var tipos = {}; veic.forEach(function (x) { var t = x.tipo || 'Sem tipo'; tipos[t] = (tipos[t] || 0) + 1; });
     var tl = Object.keys(tipos).sort(function (a, b) { return tipos[b] - tipos[a]; }), max = Math.max.apply(null, tl.map(function (t) { return tipos[t]; }).concat([1]));
     var hoje = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -131,7 +137,7 @@
       '</section>' +
       '<div class="duas"><section class="cartao prin" aria-labelledby="tFila">' +
         '<div class="linha-flex" style="margin-bottom:6px"><h2 id="tFila" class="sec-tit cresce">Precisa de você</h2>' +
-        [['tudo', 'Tudo'], ['venc', 'Vencidos'], ['vence', 'Vencendo'], ['falta', 'Faltando'], ['rev', 'Revisão']].map(function (f) {
+        [['tudo', 'Tudo'], ['venc', 'Vencidos'], ['vence', 'Vencendo'], ['falta', 'Faltando'], ['rev', 'Revisão'], ['contr', 'Contratos']].filter(function (f) { return f[0] !== 'contr' || cont.contr || FILA === 'contr'; }).map(function (f) {
           return '<button class="pill' + (FILA === f[0] ? ' on' : '') + '" data-fila="' + f[0] + '">' + f[1] + ' · ' + cont[f[0]] + '</button>'; }).join('') +
           '<select id="filaDoc" aria-label="Filtrar por documento" style="height:30px;width:auto;font-size:12px;border-radius:15px"><option value="">Todos os documentos</option>' +
           SIT.map(function (d) { var n = todosItens.filter(function (i) { return i.doc === d[0]; }).length; return '<option value="' + esc(d[0]) + '"' + (FILA_DOC === d[0] ? ' selected' : '') + '>' + esc(d[1]) + ' · ' + n + '</option>'; }).join('') + '</select></div>' +
@@ -211,7 +217,7 @@
     }).sort(function (a, b) { return a.motorista.localeCompare(b.motorista, 'pt-BR'); });
   }
   // Filtro por documento: CNH, CRLV, ANTT... + situação (vencido, vence, faltando, em dia)
-  var SIT_DOC = [['', 'Com problema'], ['vencido', 'Vencido'], ['vence', 'Vence em breve'], ['falta', 'Faltando'], ['ok', 'Em dia'], ['todos', 'Qualquer situação']];
+  var SIT_DOC = [['', 'Com problema'], ['proc', 'Contrato em andamento'], ['vencido', 'Vencido'], ['vence', 'Vence em breve'], ['falta', 'Faltando'], ['ok', 'Em dia'], ['todos', 'Qualquer situação']];
   function casaDoc(x) {
     var st = (x.docs || {})[FILTRO.doc], e = st ? st.e : 'falta';
     if (FILTRO.docSit === 'todos') return true;
@@ -273,7 +279,8 @@
     { k: 'NADA COSTA', nome: 'Nada Consta', tipo: 'NADA COSTA', link: 'Link Nada Costa', campos: [['NADA COSTA', 'Entregue', 'check'], ['Data Nada Costa', 'Emissão', 'date']] },
     { k: 'RESIDENCIA', nome: 'Comprovante de residência', tipo: 'RESIDENCIA', link: 'Link Residencia', campos: [['RESIDENCIA', 'Entregue', 'check'], ['Data Residência', 'Emissão', 'date']] },
     { k: 'CNH PROPRIETARIO', nome: 'CNH do proprietário', tipo: 'CNH PROPRIETARIO', link: 'Link CNH Proprietário', soDono: true, campos: [['Número CNH Proprietário', 'Número'], ['CNH Validade Proprietário', 'Validade', 'date']] },
-    { k: 'CONTRATO PAMC', nome: 'Contrato PAMC', tipo: 'CONTRATO PAMC', link: 'Link Contrato PAMC', word: true, campos: [['CONTRATO PAMC', 'Aceito / assinado', 'check']] }
+    { k: 'CONTRATO PAMC', nome: 'Contrato PAMC', tipo: 'CONTRATO PAMC', link: 'Link Contrato PAMC', word: true, campos: [['CONTRATO PAMC', 'Aceito / assinado', 'check'], ['Etapa Contrato', 'Etapa do contrato', 'etapa'], ['Etapa Contrato em', 'Desde', 'date']],
+      extra: '<div class="peq suave">Etapas: <span class="chip ct-ass">Aguard. assinaturas</span> → <span class="chip ct-cart">Aguard. cartório</span> → <span class="chip ct-ok">Autenticado</span></div>' }
   ];
   var donoOutro = function (v) { var p = C.semAcento(v['Proprietário']).trim(); return !!p && p !== C.semAcento(v['Motorista']).trim(); };
   function valorTxt(v, c) {
@@ -289,6 +296,7 @@
     if (c[2] === 'uf') ctl = '<select name="' + esc(n) + '" id="' + id + '">' + opcoes(C.UFS, String(val).toUpperCase()) + '</select>';
     else if (c[2] === 'tipo') ctl = '<select name="' + esc(n) + '" id="' + id + '">' + opcoes(D.tipos, val) + '</select>';
     else if (c[2] === 'pix') ctl = '<select name="' + esc(n) + '" id="' + id + '">' + opcoes(['CPF', 'CNPJ', 'E-mail', 'Celular', 'Chave aleatória'], val) + '</select>';
+    else if (c[2] === 'etapa') ctl = '<select name="' + esc(n) + '" id="' + id + '"><option value="">Só aceito (ainda não impresso)</option>' + opcoes(ETAPAS_CONTRATO, val, false) + '</select>';
     else if (c[2] === 'antt') ctl = '<select name="' + esc(n) + '" id="' + id + '"><option value="">Não consultada</option>' + opcoes(['Ativa', 'Pendente', 'Suspensa', 'Suspensa cautelarmente', 'Suspensa administrativamente', 'Vencida', 'Cancelada', 'Inativa'], val, false) + '</select>';
     else if (c[2] === 'simnao') ctl = '<select name="' + esc(n) + '" id="' + id + '">' + opcoes(['Sim', 'Não'], val) + '</select>';
     else if (c[2] === 'sit3') ctl = '<select name="' + esc(n) + '" id="' + id + '">' + opcoes(['Ativo', 'Inativo', 'Pendente'], val) + '</select>';
@@ -454,6 +462,11 @@
       var d = defs[+f.dataset.f], arq = f.querySelector('input[type=file]'), chk = d.campos[0][2] === 'check' ? f.querySelector('[name="' + d.campos[0][0] + '"]') : null;
       if (chk) arq.addEventListener('change', function () { if (arq.files[0]) chk.checked = true; });
       f.querySelector('[data-canc]').onclick = function () { f.classList.add('oculto'); };
+      var et = f.querySelector('[name="Etapa Contrato"]');
+      if (et) et.addEventListener('change', function () {        // mudou a etapa: marca como assinado/aceito e põe a data de hoje
+        var dt = f.querySelector('[name="Etapa Contrato em"]');
+        if (et.value) { if (chk) chk.checked = true; if (dt) { var h = new Date(); dt.value = h.getFullYear() + '-' + ('0' + (h.getMonth() + 1)).slice(-2) + '-' + ('0' + h.getDate()).slice(-2); } }
+      });
       f.onsubmit = function (e) {
         e.preventDefault();
         var bt = f.querySelector('[type=submit]'); C.ocupado(bt, true, 'Salvando...');
