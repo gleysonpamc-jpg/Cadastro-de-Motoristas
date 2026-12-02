@@ -7,7 +7,7 @@
   var C = window.Comum, esc = C.esc, api = C.api;
   var tela = document.getElementById('tela');
   var D = null;                                   // dados carregados (cadastros, atividade, tipos...)
-  var FILTRO = { q: '', f: 'ativos', tipo: '', doc: '', docSit: '' };  // filtros da lista de motoristas
+  var FILTRO = { q: '', f: 'ativos', tipo: '', doc: '', docSit: '', app: '' };  // filtros da lista de motoristas
   // Fichas já abertas ficam guardadas: trocar de aba ou voltar para um motorista abre na hora
   var FICHA = {}, FICHA_VALIDA = 30000;
   var LEITURAS = /^(obterMotorista|carregarTudo|listar|historico|codigosDisponiveis|obterConfig|gerarFicha|buscarMotorista|baixar|contratoAdmin|exportar|importarLer|importarConferir|previaContrato|tiposVeiculo|quemSou)/;
@@ -62,6 +62,10 @@
     return { cls: 'ok', txt: 'Em dia' };
   }
   var liberadoGo = function (x) { return !ehInativo(x) && !ehRevisao(x) && /^ativ/i.test(String(x.anttSit || '').trim()); };
+  var temQuebrado = function (x) { return !!x.quebrado && !ehInativo(x); };
+  // App de entregas: em qual celular o motorista usa
+  var APP_OPC = ['Celular da empresa', 'Celular pessoal', 'Não usa'];
+  var appDe = function (x) { var a = String(x.app || '').trim(); return APP_OPC.indexOf(a) >= 0 ? a : 'Não informado'; };
   var temEquip = function (x) { return /^s/i.test(x.celEmp || '') || /^s/i.test(x.chipEmp || ''); };
   var temPendencia = function (x) { var d = x.docs || {}; return Object.keys(d).some(function (k) { return d[k].e !== 'ok'; }); };
   var quando = function (ms) { return ms ? new Date(ms).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''; };
@@ -142,7 +146,7 @@
           '<select id="filaDoc" aria-label="Filtrar por documento" style="height:30px;width:auto;font-size:12px;border-radius:15px"><option value="">Todos os documentos</option>' +
           SIT.map(function (d) { var n = todosItens.filter(function (i) { return i.doc === d[0]; }).length; return '<option value="' + esc(d[0]) + '"' + (FILA_DOC === d[0] ? ' selected' : '') + '>' + esc(d[1]) + ' · ' + n + '</option>'; }).join('') + '</select></div>' +
         '<div id="fila"></div></section>' +
-        '<div class="lat">' + cartaoRecebidos() + '<section class="cartao" aria-labelledby="tFrota"><h2 id="tFrota" style="margin-bottom:12px">Frota por tipo</h2>' +
+        '<div class="lat">' + cartaoRecebidos() + cartaoApp(L) + '<section class="cartao" aria-labelledby="tFrota"><h2 id="tFrota" style="margin-bottom:12px">Frota por tipo</h2>' +
           (tl.length ? '<div class="barras">' + tl.map(function (t) { return '<button class="b" data-tipo="' + esc(t) + '" title="Ver ' + esc(t) + '"><span>' + Math.round(100 * tipos[t] / veic.length) + '%</span><i style="height:' + Math.max(4, Math.round(100 * tipos[t] / max)) + '%"></i></button>'; }).join('') + '</div>' +
           '<div class="rotulos">' + tl.map(function (t) { return '<div><b>' + tipos[t] + '</b><span>' + esc(t) + '</span></div>'; }).join('') + '</div>' : '<p class="suave">Nenhum veículo ainda.</p>') + '</section>' +
           '<section class="cartao" aria-labelledby="tAtiv"><h2 id="tAtiv" style="margin-bottom:6px">Atividade recente</h2>' +
@@ -154,6 +158,7 @@
     function kpi(r, v, d, f) { return '<button class="kpi" data-f="' + f + '"><span class="r">' + r + '</span><span class="v">' + v + '</span><span class="d">' + esc(d) + '</span></button>'; }
     desenharFila(itens);
     setTimeout(function () { if (((location.hash || '#/inicio').replace(/^#\/?/, '').split('/')[0] || 'inicio') === 'inicio') { marcarRecebidosVistos(); contarRecebidosNovos(); } }, 4000);
+    tela.querySelectorAll('[data-app]').forEach(function (a) { a.onclick = function () { FILTRO.app = a.dataset.app; FILTRO.f = 'ativos'; }; });
     var bn = document.getElementById('bNotif');
     if (bn) bn.onclick = function () { Notification.requestPermission().then(function (p) { C.aviso(p === 'granted' ? 'Pronto: o computador vai avisar quando chegar documento (com o sistema aberto).' : 'Notificações não permitidas no navegador.', p === 'granted' ? 'ok' : 'erro'); telaInicio(); }); };
     document.getElementById('filaDoc').onchange = function (e) { FILA_DOC = e.target.value; FILA_MAX = 40; telaInicio(); };
@@ -177,6 +182,24 @@
           (a.quando > vistoRecebidos() ? ' <span class="chip ok" style="font-size:10px">novo</span>' : '') + '</div><div class="q">' + esc(quando(a.quando)) + '</div></a>';
       }).join('') + '<div class="peq suave" style="margin-top:6px">Confira antes de cobrar de novo. Também chega um e-mail para quem cobrou.</div>' +
       (window.Notification && Notification.permission === 'default' ? '<button class="btn sec peq" id="bNotif" style="margin-top:8px">Avisar também no computador/celular</button>' : '') + '</section>';
+  }
+  // Gráfico de rosca: app de entregas (motoristas ativos) — % e quantidade, clique filtra a lista
+  var APP_COR = { 'Celular da empresa': '#0B7BBF', 'Celular pessoal': '#1E7E45', 'Não usa': '#D61F38', 'Não informado': '#B8C2CC' };
+  function cartaoApp(L) {
+    var at = L.filter(function (x) { return !ehInativo(x) && !ehRevisao(x); });
+    if (!at.length) return '';
+    var ordem = APP_OPC.concat(['Não informado']), n = {}, tot = at.length;
+    ordem.forEach(function (k) { n[k] = 0; }); at.forEach(function (x) { n[appDe(x)]++; });
+    var r = 15.9155, acc = 0, arcos = ordem.filter(function (k) { return n[k]; }).map(function (k) {
+      var pct = 100 * n[k] / tot, a = '<circle r="' + r + '" cx="21" cy="21" fill="none" stroke="' + APP_COR[k] + '" stroke-width="6" stroke-dasharray="' + pct.toFixed(3) + ' ' + (100 - pct).toFixed(3) + '" stroke-dashoffset="' + (25 - acc).toFixed(3) + '"><title>' + k + ': ' + n[k] + '</title></circle>';
+      acc += pct; return a; }).join('');
+    var usam = n['Celular da empresa'] + n['Celular pessoal'];
+    return '<section class="cartao" aria-labelledby="tApp"><h2 id="tApp" style="margin-bottom:10px">App de entregas</h2><div class="linha-flex" style="gap:14px;align-items:center;flex-wrap:nowrap">' +
+      '<svg viewBox="0 0 42 42" width="112" height="112" role="img" aria-label="Uso do app de entregas" style="flex:0 0 112px">' + arcos +
+      '<text x="21" y="20.5" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor">' + Math.round(100 * usam / tot) + '%</text><text x="21" y="27" text-anchor="middle" font-size="3.6" fill="#667">usam o app</text></svg>' +
+      '<div class="cresce" style="display:flex;flex-direction:column;gap:5px">' + ordem.map(function (k) {
+        return '<a href="#/motoristas" data-app="' + esc(k) + '" style="display:flex;align-items:center;gap:7px;text-decoration:none;color:inherit;font-size:13px"><i style="width:10px;height:10px;border-radius:3px;background:' + APP_COR[k] + ';flex:0 0 10px"></i><span class="cresce">' + k + '</span><b>' + n[k] + '</b><span class="suave" style="width:36px;text-align:right">' + Math.round(100 * n[k] / tot) + '%</span></a>';
+      }).join('') + '</div></div><div class="peq suave" style="margin-top:8px">' + tot + ' motoristas ativos · clique para ver a lista</div></section>';
   }
   function vistoRecebidos() { try { return +localStorage.getItem('vistoRecebidos') || 0; } catch (e) { return 0; } }
   function marcarRecebidosVistos() { try { var m = Math.max.apply(null, (D.recebidos || []).map(function (a) { return a.quando || 0; }).concat([0])); localStorage.setItem('vistoRecebidos', String(m)); } catch (e) {} }
@@ -209,6 +232,8 @@
       if (FILTRO.f === 'inativos' && !ehInativo(x)) return false;
       if (FILTRO.f === 'go' && !liberadoGo(x)) return false;
       if (FILTRO.f === 'equip' && !temEquip(x)) return false;
+      if (FILTRO.f === 'quebrado' && !temQuebrado(x)) return false;
+      if (FILTRO.app && (ehInativo(x) || ehRevisao(x) || appDe(x) !== FILTRO.app)) return false;
       if (FILTRO.f === 'rep' && !(x.repetidos && x.repetidos.length)) return false;
       if (FILTRO.tipo && x.tipo !== FILTRO.tipo) return false;
       if (FILTRO.doc && !casaDoc(x)) return false;
@@ -226,7 +251,7 @@
   }
   function telaMotoristas(id, aba) {
     var L = D.cadastros, cont = { ativos: L.filter(function (x) { return !ehInativo(x) && !ehRevisao(x); }).length, pend: L.filter(function (x) { return !ehInativo(x) && !ehRevisao(x) && temPendencia(x); }).length,
-      rev: L.filter(ehRevisao).length, inativos: L.filter(ehInativo).length, todos: L.length, go: L.filter(liberadoGo).length, equip: L.filter(temEquip).length, rep: L.filter(function (x) { return x.repetidos && x.repetidos.length; }).length };
+      rev: L.filter(ehRevisao).length, inativos: L.filter(ehInativo).length, todos: L.length, go: L.filter(liberadoGo).length, equip: L.filter(temEquip).length, quebrado: L.filter(temQuebrado).length, rep: L.filter(function (x) { return x.repetidos && x.repetidos.length; }).length };
     var tiposUsados = D.tipos.concat(L.map(function (x) { return x.tipo; }).filter(function (t, i, a) { return t && D.tipos.indexOf(t) < 0 && a.indexOf(t) === i; }));
     tela.innerHTML = '<div class="mot' + (id ? ' com-ficha' : '') + '"><section class="cartao lista" aria-labelledby="tLst"><div class="cab">' +
       '<div class="linha-flex"><h1 id="tLst" class="cresce" style="font-size:22px">Motoristas</h1>' +
@@ -234,12 +259,14 @@
       '<a class="btn sec peq" href="#/importar" title="Importar ou exportar planilha">' + ICONE.sobe + ICONE.baixa + '</a>' +
       '<a class="btn peq" href="#/novo" aria-label="Novo motorista">' + ICONE.mais + '</a></div>' +
       '<label class="busca" style="min-width:0">' + ICONE.busca + '<span class="oculto">Buscar</span><input id="bq" placeholder="Nome, placa, código, CPF ou proprietário" value="' + esc(FILTRO.q) + '"></label>' +
-      '<div class="linha-flex filtros" style="gap:6px">' + [['ativos', 'Ativos'], ['pend', 'Com pendência'], ['go', 'Liberados GO'], ['equip', 'Celular/chip empresa'], ['rev', 'Revisão'], ['rep', 'Repetidos'], ['inativos', 'Inativos'], ['todos', 'Todos']].filter(function (f) { return f[0] !== 'rep' || cont.rep || FILTRO.f === 'rep'; }).map(function (f) {
+      '<div class="linha-flex filtros" style="gap:6px">' + [['ativos', 'Ativos'], ['pend', 'Com pendência'], ['go', 'Liberados GO'], ['equip', 'Celular/chip empresa'], ['quebrado', 'Quebrados'], ['rev', 'Revisão'], ['rep', 'Repetidos'], ['inativos', 'Inativos'], ['todos', 'Todos']].filter(function (f) { return f[0] !== 'rep' || cont.rep || FILTRO.f === 'rep'; }).map(function (f) {
         return '<button class="pill' + (FILTRO.f === f[0] ? ' on' : '') + '" data-f="' + f[0] + '" style="height:30px;font-size:12px">' + f[1] + ' ' + cont[f[0]] + '</button>'; }).join('') +
       '</div><div class="linha-flex filtros-sel" style="gap:6px;margin-top:6px">' +
       '<select id="ftipo" aria-label="Tipo de veículo" style="height:30px;width:auto;font-size:12px;border-radius:15px"><option value="">Todos os tipos</option>' + tiposUsados.map(function (t) { return '<option' + (t === FILTRO.tipo ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>' +
       '<select id="fdoc" aria-label="Documento" style="height:30px;width:auto;font-size:12px;border-radius:15px"><option value="">Todos os documentos</option>' + SIT.map(function (s) { return '<option value="' + esc(s[0]) + '"' + (s[0] === FILTRO.doc ? ' selected' : '') + '>' + esc(s[1]) + '</option>'; }).join('') + '</select>' +
       (FILTRO.doc ? '<select id="fdocsit" aria-label="Situação do documento" style="height:30px;width:auto;font-size:12px;border-radius:15px">' + SIT_DOC.map(function (s) { return '<option value="' + s[0] + '"' + (s[0] === FILTRO.docSit ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select>' : '') + '</div>' +
+      (FILTRO.app ? '<div class="linha-flex peq" style="background:var(--azul-cl);border-radius:8px;padding:8px 10px"><span class="cresce">App de entregas: <b>' + esc(FILTRO.app) + '</b></span><button class="btn sec peq" id="limpaApp">Tirar filtro</button></div>' : '') +
+      (FILTRO.f === 'quebrado' ? '<div class="linha-flex peq" style="background:#FDE7EA;color:#8E151E;border-radius:8px;padding:8px 10px"><span class="cresce">Motoristas com o veículo quebrado (marcado na aba Dados).</span></div>' : '') +
       (FILTRO.f === 'equip' ? '<div class="linha-flex peq" style="background:var(--azul-cl);border-radius:8px;padding:8px 10px"><span class="cresce">Motoristas com celular e/ou chip da empresa.</span><button class="btn peq" id="impEq">Imprimir lista</button></div>' : '') +
       (FILTRO.f === 'go' ? '<div class="linha-flex peq" style="background:var(--azul-cl);border-radius:8px;padding:8px 10px"><span class="cresce">ANTT ativa = liberado para rodar e entregar em GO.</span><button class="btn peq" id="impGo">Imprimir lista</button></div>' : '') +
       '<div class="mini suave" id="qtd"></div></div><div class="itens" id="itens"></div></section>' +
@@ -253,12 +280,14 @@
         if (FILTRO.doc) p = { cls: p.cls, txt: ROT[FILTRO.doc] + ': ' + p.txt };
         return '<a class="m' + (x.id === id ? ' on' : '') + '" href="#/motoristas/' + encodeURIComponent(x.id) + '/' + aba + '"><span class="av">' + esc(iniciais(x.motorista)) + '</span>' +
           '<span class="cresce"><span class="n" style="display:block">' + esc(x.motorista) + '</span><span class="i">' + esc([x.cod || 'sem código', x.tipo, x.placa].filter(Boolean).join(' · ')) +
-          (x.proprietario && C.semAcento(x.proprietario) !== C.semAcento(x.motorista) ? '<br>Dono: ' + esc(x.proprietario) : '') + (x.repetidos && x.repetidos.length ? '<br><b style="color:var(--av)">Repetido (mesmo CPF/CNPJ)</b>' : '') + '</span></span><span class="chip ' + p.cls + '">' + esc(p.txt) + '</span></a>';
+          (x.proprietario && C.semAcento(x.proprietario) !== C.semAcento(x.motorista) ? '<br>Dono: ' + esc(x.proprietario) : '') +
+          (temQuebrado(x) ? '<br><b style="color:var(--verm)">🔧 Veículo quebrado' + (x.quebradoDesde ? ' desde ' + esc(x.quebradoDesde) : '') + '</b>' : '') + (x.repetidos && x.repetidos.length ? '<br><b style="color:var(--av)">Repetido (mesmo CPF/CNPJ)</b>' : '') + '</span></span><span class="chip ' + p.cls + '">' + esc(p.txt) + '</span></a>';
       }).join('') : '<div class="vazio">Nenhum cadastro com esse filtro.</div>';
     }
     lista();
     var bq = document.getElementById('bq'); bq.oninput = function () { FILTRO.q = bq.value; lista(); };
     tela.querySelectorAll('.lista [data-f]').forEach(function (b) { b.onclick = function () { FILTRO.f = b.dataset.f; telaMotoristas(id, aba); }; });
+    var la = document.getElementById('limpaApp'); if (la) la.onclick = function () { FILTRO.app = ''; telaMotoristas(id, aba); };
     document.getElementById('ftipo').onchange = function (e) { FILTRO.tipo = e.target.value; lista(); };
     document.getElementById('fdoc').onchange = function (e) { FILTRO.doc = e.target.value; FILTRO.docSit = ''; telaMotoristas(id, aba); };
     var fds = document.getElementById('fdocsit'); if (fds) fds.onchange = function (e) { FILTRO.docSit = e.target.value; lista(); };
@@ -296,6 +325,7 @@
     if (c[2] === 'uf') ctl = '<select name="' + esc(n) + '" id="' + id + '">' + opcoes(C.UFS, String(val).toUpperCase()) + '</select>';
     else if (c[2] === 'tipo') ctl = '<select name="' + esc(n) + '" id="' + id + '">' + opcoes(D.tipos, val) + '</select>';
     else if (c[2] === 'pix') ctl = '<select name="' + esc(n) + '" id="' + id + '">' + opcoes(['CPF', 'CNPJ', 'E-mail', 'Celular', 'Chave aleatória'], val) + '</select>';
+    else if (c[2] === 'app') ctl = '<select name="' + esc(n) + '" id="' + id + '"><option value="">Não informado</option>' + opcoes(APP_OPC, val, false) + '</select>';
     else if (c[2] === 'etapa') ctl = '<select name="' + esc(n) + '" id="' + id + '"><option value="">Só aceito (ainda não impresso)</option>' + opcoes(ETAPAS_CONTRATO, val, false) + '</select>';
     else if (c[2] === 'antt') ctl = '<select name="' + esc(n) + '" id="' + id + '"><option value="">Não consultada</option>' + opcoes(['Ativa', 'Pendente', 'Suspensa', 'Suspensa cautelarmente', 'Suspensa administrativamente', 'Vencida', 'Cancelada', 'Inativa'], val, false) + '</select>';
     else if (c[2] === 'simnao') ctl = '<select name="' + esc(n) + '" id="' + id + '">' + opcoes(['Sim', 'Não'], val) + '</select>';
@@ -324,8 +354,9 @@
     ['Endereço', [['CEP', 'CEP', 'text', '00000-000'], ['Logradouro', 'Rua / avenida'], ['Número Endereço', 'Número'], ['Complemento', 'Complemento'], ['Bairro', 'Bairro'], ['Cidade', 'Cidade'], ['UF', 'UF', 'uf']]],
     ['Celular e chip da empresa', [['Celular Empresa', 'Usa celular da empresa', 'simnao'], ['Celular Empresa Modelo', 'Modelo do celular'], ['Celular Empresa IMEI', 'IMEI', 'text', '15 dígitos'],
       ['Celular Empresa Pulsus', 'Nº Pulsus'], ['Celular Empresa Valor', 'Valor do aparelho (R$)', 'text', 'padrão das Configurações'],
-      ['Celular Empresa Adaptador', 'Entregou adaptador (tomada)', 'simnao'], ['Celular Empresa Cabo', 'Entregou cabo', 'simnao'], ['Celular Empresa Obs', 'Observação (sai no termo)'],
+      ['Celular Empresa Adaptador', 'Entregou adaptador (tomada)', 'simnao'], ['Celular Empresa Cabo', 'Entregou cabo', 'simnao'], ['Celular Empresa Obs', 'Observação (sai no termo)'], ['App de Entregas', 'App de entregas: em qual celular', 'app'],
       ['Chip Empresa', 'Usa chip da empresa', 'simnao'], ['Chip Empresa Número', 'Número do chip', 'tel', '(00) 00000-0000'], ['Equipamento Entregue em', 'Entregue em', 'date'], ['Equipamento Devolvido em', 'Devolvido em', 'date']]],
+    ['Situação do veículo', [['Veículo Quebrado', 'Veículo quebrado', 'simnao'], ['Quebrado desde', 'Desde', 'date'], ['Quebrado Motivo', 'O que aconteceu / previsão']]],
     ['Veículo', [['Placa Veículo', 'Placa'], ['Tipo de Veículo', 'Tipo de veículo', 'tipo'], ['Marca/Modelo', 'Marca / modelo'], ['Renavam', 'Renavam'], ['Chassi', 'Chassi'], ['Ano Fabricação', 'Ano de fabricação', 'number'], ['Cor', 'Cor'], ['CARGA MÁXIMA (KG)', 'Carga máxima (kg)', 'number'], ['PAMCARY', 'PAMCARY', 'sit3'], ['Monitoramento', 'Monitoramento', 'sit3']]]
   ];
   var DONO = [['Proprietário', 'Nome ou razão social'], ['CPF Proprietário', 'CPF / CNPJ'], ['RG Proprietário', 'RG (identidade)'], ['Nome da Mãe Proprietário', 'Nome da mãe'], ['Celular Proprietário', 'Celular', 'tel'], ['E-mail Proprietário', 'E-mail', 'email'], ['Tipo Chave Pix Proprietário', 'Tipo da chave Pix', 'pix'],
@@ -452,13 +483,23 @@
     })();
   }
 
+  var DOC_TERMO_CEL = { k: 'TERMO CELULAR', nome: 'Termo do celular da empresa', tipo: 'TERMO CELULAR', link: 'Link Termo Celular', soCel: true,
+    campos: [['Termo Celular Assinado', 'Assinado pelo motorista', 'check'], ['Termo Celular Testemunhas', 'Assinado pelas testemunhas', 'check']],
+    extra: '<div class="peq suave">Anexe o termo assinado (PDF ou foto). O termo para imprimir fica no botão "Termo do celular" no topo da ficha.</div>' };
+  function sitTermoCel(v) {
+    if (!v['Link Termo Celular']) return { cls: 'falta', txt: 'Faltando' };
+    if (v['Termo Celular Assinado'] !== true) return { cls: 'ct-ass', txt: 'Falta assinatura do motorista' };
+    if (v['Termo Celular Testemunhas'] !== true) return { cls: 'ct-cart', txt: 'Falta assinar: testemunhas' };
+    return { cls: 'ct-ok', txt: 'Assinado' };
+  }
   function abaDocs(corpo, id, v, x) {
     var defs = DOC_DEF.filter(function (d) { return !d.soDono || donoOutro(v); });
+    if (/^sim$/i.test(v['Celular Empresa'] || '') || v['Link Termo Celular']) defs = defs.concat([DOC_TERMO_CEL]);
     corpo.innerHTML = defs.map(function (d, i) {
-      var s = d.k === 'CNH PROPRIETARIO' ? sitValidade(v['CNH Validade Proprietário']) : sit(x.docs[d.k], d.k);
-      if (s.cls === 'falta' && v[d.link] && d.k !== 'CONTRATO PAMC' && s.txt === 'Faltando') s = { cls: 'vence', txt: 'Arquivo ok, falta a data' };
+      var s = d.k === 'CNH PROPRIETARIO' ? sitValidade(v['CNH Validade Proprietário']) : d.k === 'TERMO CELULAR' ? sitTermoCel(v) : sit(x.docs[d.k], d.k);
+      if (s.cls === 'falta' && v[d.link] && d.k !== 'CONTRATO PAMC' && d.k !== 'TERMO CELULAR' && s.txt === 'Faltando') s = { cls: 'vence', txt: 'Arquivo ok, falta a data' };
       var info = d.campos.map(function (c) { return valorTxt(v, c); }).filter(Boolean).join(' · ');
-      var msg = x.docs[d.k] && x.docs[d.k].m && x.docs[d.k].e !== 'ok' ? curto(x.docs[d.k].m) : '';
+      var msg = x.docs && x.docs[d.k] && x.docs[d.k].m && x.docs[d.k].e !== 'ok' ? curto(x.docs[d.k].m) : '';
       return '<div class="doc"><div class="l1"><div class="cresce"><div class="nome">' + esc(d.nome) + '</div><div class="info">' + esc(info || 'Nada informado') + (msg ? '<br>' + esc(msg) : '') + '</div></div>' +
         '<span class="chip ' + s.cls + '">' + esc(s.txt) + '</span>' +
         (v[d.link] ? '<a class="btn sec peq" href="' + esc(v[d.link]) + '" target="_blank" rel="noopener">Ver arquivo</a>' : '<span class="mini suave" style="width:84px;text-align:center">sem arquivo</span>') +
