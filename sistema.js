@@ -135,7 +135,7 @@
       '</div>' +
       '<section class="kpis" aria-label="Números da frota">' +
         '<button class="kpi" data-f="ativos"><span class="r">Motoristas ativos</span><span class="v">' + ativos.length + '</span><span class="d">' + L.filter(ehInativo).length + ' inativos' +
-          (quebr ? ' · <b data-q style="color:var(--verm)">' + quebr + ' quebrado' + (quebr > 1 ? 's' : '') + '</b>' : '') + '</span></button>' +
+          (quebr ? '<span class="sep-q"> · </span><b data-q style="color:var(--verm)">' + quebr + ' quebrado' + (quebr > 1 ? 's' : '') + '</b>' : '') + '</span></button>' +
         kpi('Veículos rodando', veic.length, [quebr ? quebr + ' quebrado' + (quebr > 1 ? 's' : '') + ' fora' : '', carga ? 'Carga ' + (carga / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' t' : ''].filter(Boolean).join(' · '), 'ativos') +
         '<button class="kpi" data-f="pend"><span class="r">Documentação 100% em dia</span><span class="v">' + emDia + '%</span><div class="barra"><div style="width:' + emDia + '%"></div></div></button>' +
         '<button class="kpi' + (rev ? ' alerta' : '') + '" data-f="rev"><span class="r">Aguardando revisão</span><span class="v">' + rev + '</span><span class="d">Cadastros novos pelo link</span></button>' +
@@ -434,7 +434,8 @@
     ['Bairro Proprietário', 'Bairro'], ['Cidade Proprietário', 'Cidade'], ['UF Proprietário', 'UF', 'uf']];
   function iEndDono() { return DONO.findIndex(function (c) { return c[0] === 'CEP Proprietário'; }); }
   function formCadastro(v, novo) {
-    var ordem = [GRUPOS[0], GRUPOS[1], GRUPOS[3], GRUPOS[2]];
+    var gr = function (n) { return GRUPOS.filter(function (g) { return g[0] === n; })[0]; };   // pelo nome (não pela posição)
+    var ordem = [gr('Motorista'), gr('Endereço'), gr('Veículo'), gr('Situação do veículo'), gr('Celular e chip da empresa')];
     var g = ordem.map(function (gr) {
       var campos = gr[1].filter(function (c) { return !(novo && c[0] === 'Status'); });
       return '<div class="bloco-tit">' + gr[0] + '</div><div class="grade">' + campos.map(function (c) { return campoHtml(c, v); }).join('') + '</div>';
@@ -1031,7 +1032,7 @@
     var st = function (m, nome) { return m && m.ok ? '<span class="chip ok">Enviado</span> <a href="' + esc(m.url) + '" target="_blank" rel="noopener">' + esc(m.nome) + '</a>' : '<span class="chip falta">' + nome + ' não enviado</span>'; };
     box.innerHTML = '<div class="duas"><form class="cartao prin" id="fCt"><h2 style="margin-bottom:12px">Contratante (entra no contrato)</h2><div class="grade">' +
       '<label class="campo">Razão social<input name="razao" value="' + esc(CFG.razao) + '"></label><label class="campo">CNPJ<input name="cnpj" value="' + esc(CFG.cnpj) + '"></label><label class="campo">Região de atuação<input name="regiao" value="' + esc(CFG.regiao) + '"></label></div>' +
-      '<div class="bloco-tit" style="margin-top:14px">Endereço da empresa</div><div class="grade">' + GRUPOS[1][1].map(function (c) { return campoHtml(c, end, 'ct'); }).join('') + '</div>' +
+      '<div class="bloco-tit" style="margin-top:14px">Endereço da empresa</div><div class="grade">' + GRUPOS.filter(function (g) { return g[0] === 'Endereço'; })[0][1].map(function (c) { return campoHtml(c, end, 'ct'); }).join('') + '</div>' +
       '<label class="campo" style="margin-top:12px">Texto do endereço como aparece no contrato<textarea name="enderecoTexto" rows="2">' + esc(CFG.enderecoTexto) + '</textarea></label>' +
       '<div class="acoes-dir"><button type="button" class="btn sec" id="ctMontar">Montar texto a partir dos campos</button><button class="btn" type="submit">Salvar</button></div></form>' +
       '<section class="cartao lat" style="display:block"><h2 style="margin-bottom:12px">Modelos (.docx)</h2>' +

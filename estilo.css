@@ -251,4 +251,13 @@ table.t td input,table.t td select{height:36px}
   .app-corpo svg{width:62px!important;height:62px!important;flex:0 0 62px!important;align-self:center}
   .app-leg{gap:1px!important}.app-leg a{font-size:10.5px!important;gap:4px!important}.app-leg a .suave{width:28px!important}
   .app-rod{display:none}
+  /* proposta: 4 números numa linha só + gráficos ocupando a largura toda */
+  .kpis{grid-template-columns:repeat(4,1fr);gap:6px}
+  .kpi{padding:7px 6px;text-align:center;align-items:center}
+  .kpi .r{font-size:9.5px;line-height:1.15;min-height:22px;display:flex;align-items:center;justify-content:center}
+  .kpi .v{font-size:19px}.kpi .d{font-size:9.5px;line-height:1.2}.kpi .barra{width:100%}
+  .graficos{grid-template-columns:1fr}
+  .app-corpo{flex-direction:row!important;align-items:center!important;gap:14px!important}
+  .app-leg a{font-size:12px!important}
+  .sep-q{display:none}.kpi [data-q]{display:block;white-space:nowrap;margin-top:1px}
 }
