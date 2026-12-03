@@ -172,6 +172,45 @@ table.t td input,table.t td select{height:36px}
 .filtros-sel{align-items:flex-end;flex-wrap:wrap}
 .sel-filtro{border:1.5px solid var(--azul)!important;color:var(--azul);background:#fff}
 
+/* Configurações: barra fixa com caixa de seções (computador: passa o mouse; celular: toque) */
+.cfg-barra{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:12px;margin:0 -4px 18px;padding:8px 4px;background:var(--fundo)}
+.cfg-menu{position:relative;flex:0 1 420px}
+.cfg-atual{display:flex;align-items:center;gap:10px;width:100%;background:var(--cartao,#fff);border:1.5px solid var(--azul);border-radius:12px;padding:8px 14px;cursor:pointer;text-align:left;color:var(--texto)}
+.cfg-atual small{display:block;font-size:11px;color:var(--suave);font-weight:600}.cfg-atual b{font-size:15px}
+.cfg-ic{font-size:20px;width:28px;text-align:center;flex:0 0 28px}.cfg-seta{color:var(--azul);transition:transform .15s}
+.cfg-caixa{position:absolute;top:calc(100% + 6px);left:0;width:min(520px,92vw);background:var(--cartao,#fff);border:1px solid var(--linha);border-radius:14px;box-shadow:0 14px 40px #0b1f3a33;padding:8px;display:none;z-index:61}
+.cfg-caixa::before{content:"";position:absolute;left:0;right:0;top:-8px;height:8px}
+.cfg-caixa a{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:10px;text-decoration:none;color:var(--texto)}
+.cfg-caixa a:hover{background:var(--azul-cl)}.cfg-caixa a.on{background:var(--azul-cl);box-shadow:inset 3px 0 0 var(--azul)}
+.cfg-caixa b{display:block;font-size:14px}.cfg-caixa small{display:block;font-size:12px;color:var(--suave);margin-top:2px}
+.cfg-menu.aberto .cfg-caixa{display:block}.cfg-menu.aberto .cfg-seta{transform:rotate(180deg)}
+@media (hover:hover) and (min-width:761px){.cfg-menu:hover .cfg-caixa{display:block}.cfg-menu:hover .cfg-seta{transform:rotate(180deg)}}
+/* chave do modo escuro */
+.tema-btn{display:inline-flex;align-items:center;gap:8px;background:none;border:0;cursor:pointer;color:var(--texto);font-weight:600;font-size:13px;padding:6px}
+.tema-trilho{width:40px;height:22px;border-radius:11px;background:#C5CDD9;position:relative;transition:background .2s;flex:0 0 40px}
+.tema-trilho i{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 3px #0004}
+.tema-btn[aria-checked="true"] .tema-trilho{background:var(--azul)}.tema-btn[aria-checked="true"] .tema-trilho i{left:21px}
+.tema-menu{padding:0 14px 8px}.tema-menu .tema-btn{color:#C9D8E6}
+.cfg-barra .tema-btn{margin-left:auto;margin-right:56px}
+
+/* ===================== MODO ESCURO ===================== */
+html[data-tema="escuro"]{--fundo:#0F1622;--cartao:#182233;--texto:#E6ECF4;--suave:#9AA8BC;--linha:#2A3547;--linha2:#223044;--borda:#36435A;--azul-cl:#1C3550;
+  --ok-bg:#163A26;--ok:#7FD6A0;--av-bg:#3D2E10;--av:#F2C46D;--ve-bg:#3F1A1F;--ve:#FF9AA5;--rv-bg:#1C3550;--rv:#8CC6F0;--nt-bg:#243044;--nt:#B7C3D4;color-scheme:dark}
+html[data-tema="escuro"] .cartao,html[data-tema="escuro"] .kpi,html[data-tema="escuro"] .jan,html[data-tema="escuro"] #notif,html[data-tema="escuro"] .n-conteudo,
+html[data-tema="escuro"] .busca,html[data-tema="escuro"] .pill,html[data-tema="escuro"] .btn.sec,html[data-tema="escuro"] input,html[data-tema="escuro"] select,html[data-tema="escuro"] textarea,
+html[data-tema="escuro"] .sel-filtro,html[data-tema="escuro"] .sino{background:var(--cartao);color:var(--texto)}
+html[data-tema="escuro"] .sel-filtro{color:#8CC6F0}
+html[data-tema="escuro"] .pub-topo{background:var(--cartao)!important}
+html[data-tema="escuro"] .n-it{border-color:var(--linha)}
+html[data-tema="escuro"] .lista a.m:hover,html[data-tema="escuro"] .lista a.m.on{background:#1C2A3E}
+html[data-tema="escuro"] .graficos text{fill:var(--texto)}
+html[data-tema="escuro"] .sino{color:#E6ECF4}
+html[data-tema="escuro"] table.t th{background:#1C2A3E}
+html[data-tema="escuro"] .menu{background:#0A1220}
+html[data-tema="escuro"] .barra{background:#2A3547}
+html[data-tema="escuro"] [style*="#33415E"]{color:var(--suave)!important}
+html[data-tema="escuro"] [style*="border-color:#CCD9F3"]{border-color:var(--linha)!important}
+
 /* ===================== CELULAR (até 760px): barra de abas embaixo, uma coluna, botões grandes ===================== */
 .so-cel{display:none!important}
 @media (max-width:760px){
@@ -265,4 +304,32 @@ table.t td input,table.t td select{height:36px}
   .app-leg a{font-size:12px!important}
   .sep-q{display:none}.kpi [data-q]{display:block;white-space:nowrap;margin-top:1px}
   .rot-filtro{flex:1 1 100%}.rot-filtro select{flex:none!important}
+  .cfg-barra{top:62px;margin:0 -12px 14px;padding:8px 12px}
+  .cfg-menu{flex:1 1 auto}
+  .cfg-caixa{position:absolute;left:0;width:calc(100vw - 24px);top:calc(100% + 6px);max-height:calc(100vh - 230px);overflow-y:auto}
+  .menu .tema-menu{display:none}
+  .cfg-barra .tema-txt{display:none}.cfg-barra .tema-btn{margin-right:0}
+  /* Configurações no celular: menu em lista; cada item abre sua tela */
+  .cfg-lista{background:var(--cartao,#fff);border:1px solid var(--linha);border-radius:14px;overflow:hidden;margin-bottom:14px}
+  .cfg-lista a,.cfg-linha{display:flex;align-items:center;gap:12px;padding:14px;text-decoration:none;color:var(--texto);border-bottom:1px solid var(--linha2)}
+  .cfg-lista>:last-child{border-bottom:0}
+  .cfg-lista a:active{background:var(--azul-cl)}
+  .cfg-lista b{display:block;font-size:15px}.cfg-lista small{display:block;font-size:12px;color:var(--suave);margin-top:2px;line-height:1.3}
+  .cfg-lista .tema-txt{display:none}
+  .cfg-vai{font-size:26px;color:var(--suave);line-height:1}
+  .cfg-volta{position:sticky;top:62px;z-index:60;background:var(--fundo);margin:-14px -12px 12px;padding:10px 12px 8px;border-bottom:1px solid var(--linha)}
+  .cfg-volta a{font-weight:600;color:var(--azul);text-decoration:none;font-size:15px}
+  .cfg-volta h1{font-size:19px;margin:4px 0 0}
+  /* tabelas das Configurações no celular: cada linha vira um cartão */
+  #cfgBox .tab-box{border:0;overflow:visible}
+  #cfgBox table.t,#cfgBox table.t tbody{display:block;width:100%}
+  #cfgBox table.t thead{display:none}
+  #cfgBox table.t tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;padding:12px;margin-bottom:10px;border:1px solid var(--linha);border-radius:12px;background:var(--cartao,#fff);position:relative}
+  #cfgBox table.t td{display:flex;flex-direction:column;gap:3px;padding:0;border:0;min-width:0}
+  #cfgBox table.t td[data-rot]::before{content:attr(data-rot);font-size:11px;font-weight:600;color:var(--suave)}
+  #cfgBox table.t td:has(.ic-btn){position:absolute;top:4px;right:4px}
+  #cfgBox table.t td:has(input[type=radio]),#cfgBox table.t td:has(input[type=checkbox]){flex-direction:row;align-items:center;gap:8px}
+  #cfgBox table.t td:has(input[type=radio])::before,#cfgBox table.t td:has(input[type=checkbox])::before{order:2}
+  #cfgBox table.t tr>td:first-child{grid-column:1/-1;padding-right:40px}
+  .cfg-lista b,.cfg-lista small,.cfg-volta h1{overflow-wrap:anywhere}
 }

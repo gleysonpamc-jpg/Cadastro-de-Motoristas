@@ -94,7 +94,7 @@
     if (p[0] === 'motoristas') return telaMotoristas(p[1] || '', p[2] || 'docs');
     if (p[0] === 'novo') return telaNovo();
     if (p[0] === 'importar') return telaImportar();
-    if (p[0] === 'config') return telaConfig(p[1] || 'empresa');
+    if (p[0] === 'config') return telaConfig(p[1] || '');
     return telaInicio();
   }
   window.addEventListener('hashchange', rota);
@@ -913,15 +913,52 @@
   var CFG = null;
   function telaConfig(aba) {
     if (!ehAdmin()) { tela.innerHTML = '<div class="vazio"><h2>Sem permissão</h2><p>As configurações são só para administradores.</p></div>'; return; }
-    var abas = [['empresa', 'Empresa e assinaturas'], ['prazos', 'Prazos e documentos'], ['usuarios', 'Usuários'], ['contratos', 'Contratos'], ['backup', 'Backup, e-mail e links']];
-    tela.innerHTML = '<div class="topo"><h1 class="cresce">Configurações</h1></div><nav class="linha-flex" style="gap:6px;margin-bottom:18px" aria-label="Seções">' +
-      abas.map(function (a) { return '<a class="pill' + (a[0] === aba ? ' on' : '') + '"' + (a[0] === aba ? ' aria-current="page"' : '') + ' href="#/config/' + a[0] + '">' + a[1] + '</a>'; }).join('') + '</nav><div id="cfgBox"><div class="carregando">Carregando...</div></div>';
+    var abas = [['empresa', 'Empresa e assinaturas', 'Nome da empresa, funcionários, quem assina e testemunhas', '🏢'], ['prazos', 'Prazos e documentos', 'Validade de cada documento, calendário do CRLV, tipos de veículo', '📅'],
+      ['usuarios', 'Usuários', 'Quem entra no sistema e com qual perfil', '👥'], ['contratos', 'Contratos', 'Modelos do contrato e termo do celular', '📄'], ['backup', 'Backup, e-mail e links', 'Cópias de segurança, resumo semanal e links públicos', '💾']];
+    var celular = window.matchMedia('(max-width:760px)').matches;
+    // celular: "Ajustes" abre um menu; cada item abre a sua tela
+    if (celular && !abas.some(function (a) { return a[0] === aba; })) {
+      tela.innerHTML = '<div class="topo"><h1 class="cresce">Configurações</h1></div><div class="cfg-lista">' + abas.map(function (a) {
+          return '<a href="#/config/' + a[0] + '"><span class="cfg-ic">' + a[3] + '</span><span class="cresce"><b>' + esc(a[1]) + '</b><small>' + esc(a[2]) + '</small></span><span class="cfg-vai">›</span></a>'; }).join('') +
+        '</div><div class="cfg-lista"><div class="cfg-linha"><span class="cfg-ic">🌗</span><span class="cresce"><b>Modo escuro</b><small>Vale só para este aparelho</small></span>' + botaoTema() + '</div></div>';
+      ligarTema(tela); return;
+    }
+    aba = abas.some(function (a) { return a[0] === aba; }) ? aba : 'empresa';
+    var atual = abas.filter(function (a) { return a[0] === aba; })[0];
+    tela.innerHTML = '<div class="topo so-pc"><h1 class="cresce">Configurações</h1></div>' +
+      '<div class="cfg-volta so-cel"><a href="#/config">‹ Configurações</a><h1>' + atual[3] + ' ' + esc(atual[1]) + '</h1></div>' +
+      '<div class="cfg-barra so-pc"><div class="cfg-menu"><button class="cfg-atual" type="button" aria-haspopup="true" aria-expanded="false"><span class="cfg-ic">' + atual[3] + '</span><span class="cresce"><small>Seção</small><b>' + esc(atual[1]) + '</b></span><span class="cfg-seta">▾</span></button>' +
+        '<div class="cfg-caixa" role="menu">' + abas.map(function (a) {
+          return '<a role="menuitem" class="' + (a[0] === aba ? 'on' : '') + '" href="#/config/' + a[0] + '"><span class="cfg-ic">' + a[3] + '</span><span><b>' + esc(a[1]) + '</b><small>' + esc(a[2]) + '</small></span></a>'; }).join('') + '</div></div>' +
+        botaoTema() + '</div><div id="cfgBox"><div class="carregando">Carregando...</div></div>';
+    var mn = tela.querySelector('.cfg-menu'), bt = mn.querySelector('.cfg-atual');
+    bt.onclick = function (e) { e.stopPropagation(); var a = mn.classList.toggle('aberto'); bt.setAttribute('aria-expanded', a); };      // celular: toque abre/fecha
+    document.addEventListener('click', function fora(e) { if (!mn.isConnected) return document.removeEventListener('click', fora); if (!mn.contains(e.target)) mn.classList.remove('aberto'); });
+    ligarTema(tela);
     var box = document.getElementById('cfgBox');
+    // celular: cada linha das tabelas vira um cartão com o nome da coluna em cima de cada campo (nada fica cortado)
+    var rotular = function () { box.querySelectorAll('table.t').forEach(function (t) {
+      var cab = [].map.call(t.querySelectorAll('thead th'), function (th) { return th.textContent.trim(); });
+      t.querySelectorAll('tbody tr').forEach(function (tr) { [].forEach.call(tr.children, function (td, i) { if (cab[i] && !td.dataset.rot) td.dataset.rot = cab[i]; }); });
+    }); };
+    if (window.MutationObserver) new MutationObserver(rotular).observe(box, { childList: true, subtree: true });
     api('obterConfig', '').then(function (c) {
       CFG = c;
       ({ empresa: cfgEmpresa, prazos: cfgPrazos, usuarios: cfgUsuarios, contratos: cfgContratos, backup: cfgBackup }[aba] || cfgEmpresa)(box);
     }).catch(function (e) { box.innerHTML = '<div class="vazio">' + esc(e.message) + '</div>'; });
   }
+  // ---------------------------------------------------------------- modo escuro
+  function temaEscuro() { return document.documentElement.getAttribute('data-tema') === 'escuro'; }
+  function botaoTema() { return '<button type="button" class="tema-btn" role="switch" aria-checked="' + temaEscuro() + '" title="Modo escuro"><span class="tema-trilho"><i></i></span><span class="tema-txt">' + (temaEscuro() ? '🌙 Escuro' : '☀️ Claro') + '</span></button>'; }
+  function ligarTema(raiz) {
+    raiz.querySelectorAll('.tema-btn').forEach(function (b) { b.onclick = function () {
+      var esc_ = !temaEscuro();
+      if (esc_) document.documentElement.setAttribute('data-tema', 'escuro'); else document.documentElement.removeAttribute('data-tema');
+      try { localStorage.setItem('tema', esc_ ? 'escuro' : 'claro'); } catch (e) {}
+      document.querySelectorAll('.tema-btn').forEach(function (x) { x.setAttribute('aria-checked', esc_); x.querySelector('.tema-txt').textContent = esc_ ? '🌙 Escuro' : '☀️ Claro'; });
+    }; });
+  }
+  (function () { var u = document.getElementById('temaMenu'); if (u) { u.innerHTML = botaoTema(); ligarTema(u); } })();
   function salvarCfg(parcial, btn, msg) {
     C.ocupado(btn, true, 'Salvando...');
     return api('salvarConfig', '', parcial).then(function (r) { C.aviso(msg || 'Salvo.', 'ok'); carregar(); return r; }).catch(erro).then(function (r) { C.ocupado(btn, false); return r; });
@@ -991,7 +1028,7 @@
       var anos = cal.map(function (l) { return +l.ano; }), maxAno = anos.length ? Math.max.apply(null, anos) : new Date().getFullYear();
       cb.innerHTML = '<div class="linha-flex" style="margin-bottom:6px"><div class="cresce"><h2>Calendário de licenciamento (CRLV)</h2><div class="peq suave">O CRLV só fica vencido depois do prazo final do final da placa. Alertas com 60, 30 e 7 dias.</div></div>' +
         '<button class="btn sec peq" id="cCopiar">Copiar ' + maxAno + ' para ' + (maxAno + 1) + '</button><button class="btn sec peq" id="cLinha">' + ICONE.mais + 'Linha</button></div>' +
-        (anos.indexOf(new Date().getFullYear() + 1) < 0 ? '<p class="chip vence" style="display:block;margin:10px 0">Falta o calendário de ' + (new Date().getFullYear() + 1) + '. Sem ele, em janeiro os veículos aparecem como "sem calendário".</p>' : '') +
+        (anos.indexOf(new Date().getFullYear() + 1) < 0 ? '<p class="chip vence" style="display:block;margin:10px 0;white-space:normal;height:auto;line-height:1.4;padding:8px 12px">Falta o calendário de ' + (new Date().getFullYear() + 1) + '. Sem ele, em janeiro os veículos aparecem como "sem calendário".</p>' : '') +
         '<div class="tab-box" style="margin-top:10px"><table class="t"><thead><tr><th>Ano</th><th>UF</th><th>Finais da placa</th><th>Prazo final</th><th></th></tr></thead><tbody>' +
         cal.map(function (l, i) { return '<tr><td><input type="number" data-c="' + i + '" data-k="ano" value="' + esc(l.ano) + '" style="width:90px" aria-label="Ano"></td><td><select data-c="' + i + '" data-k="uf" style="width:80px" aria-label="UF">' + opcoes(C.UFS, l.uf, false) + '</select></td>' +
           '<td><input data-c="' + i + '" data-k="finais" value="' + esc(l.finais) + '" placeholder="1, 2" aria-label="Finais"></td><td><input type="date" data-c="' + i + '" data-k="prazo" value="' + esc(l.prazo) + '" aria-label="Prazo"></td><td><button class="ic-btn" data-dc="' + i + '" aria-label="Remover linha">✕</button></td></tr>'; }).join('') +
