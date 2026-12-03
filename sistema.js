@@ -122,7 +122,8 @@
   }
   function telaInicio() {
     var L = D.cadastros, ativos = L.filter(function (x) { return !ehInativo(x) && !ehRevisao(x); });
-    var veic = ativos.filter(function (x) { return x.placa || x.tipo; }), carga = ativos.reduce(function (s, x) { return s + (x.carga || 0); }, 0);
+    var quebr = ativos.filter(temQuebrado).length;
+    var veic = ativos.filter(function (x) { return (x.placa || x.tipo) && !temQuebrado(x); }), carga = ativos.reduce(function (s, x) { return s + (x.carga || 0); }, 0);
     var emDia = ativos.length ? Math.round(100 * ativos.filter(function (x) { return !temPendencia(x); }).length / ativos.length) : 0;
     var rev = L.filter(ehRevisao).length, todosItens = itensFila(), itens = FILA_DOC ? todosItens.filter(function (i) { return i.doc === FILA_DOC; }) : todosItens;
     var cont = { tudo: itens.length, venc: 0, vence: 0, falta: 0, rev: 0, contr: 0 }; itens.forEach(function (i) { cont[i.g]++; });
@@ -131,14 +132,18 @@
     var hoje = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
     tela.innerHTML =
       '<div class="topo"><div class="cresce"><h1>Início</h1><div class="suave peq">' + esc(hoje.charAt(0).toUpperCase() + hoje.slice(1)) + ' · ' + itens.length + ' ite' + (itens.length === 1 ? 'm precisa' : 'ns precisam') + ' de você</div></div>' +
-      '<label class="busca">' + ICONE.busca + '<span class="oculto">Buscar</span><input id="buscaIni" placeholder="Buscar nome, placa ou código"></label>' +
-      '<a class="btn" href="#/novo">' + ICONE.mais + 'Novo motorista</a></div>' +
+      '</div>' +
       '<section class="kpis" aria-label="Números da frota">' +
-        kpi('Motoristas ativos', ativos.length, L.filter(ehInativo).length + ' inativos', 'ativos') +
-        kpi('Veículos na frota', veic.length, carga ? 'Carga total ' + (carga / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' t' : '', 'ativos') +
+        '<button class="kpi" data-f="ativos"><span class="r">Motoristas ativos</span><span class="v">' + ativos.length + '</span><span class="d">' + L.filter(ehInativo).length + ' inativos' +
+          (quebr ? ' · <b data-q style="color:var(--verm)">' + quebr + ' quebrado' + (quebr > 1 ? 's' : '') + '</b>' : '') + '</span></button>' +
+        kpi('Veículos rodando', veic.length, [quebr ? quebr + ' quebrado' + (quebr > 1 ? 's' : '') + ' fora' : '', carga ? 'Carga ' + (carga / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' t' : ''].filter(Boolean).join(' · '), 'ativos') +
         '<button class="kpi" data-f="pend"><span class="r">Documentação 100% em dia</span><span class="v">' + emDia + '%</span><div class="barra"><div style="width:' + emDia + '%"></div></div></button>' +
         '<button class="kpi' + (rev ? ' alerta' : '') + '" data-f="rev"><span class="r">Aguardando revisão</span><span class="v">' + rev + '</span><span class="d">Cadastros novos pelo link</span></button>' +
       '</section>' +
+      '<div class="graficos"><section class="cartao" aria-labelledby="tFrota"><h2 id="tFrota" style="margin-bottom:12px">Frota por tipo</h2>' +
+          (tl.length ? '<div class="barras">' + tl.map(function (t) { return '<button class="b" data-tipo="' + esc(t) + '" title="Ver ' + esc(t) + '"><span>' + Math.round(100 * tipos[t] / veic.length) + '%</span><i style="height:' + Math.max(4, Math.round(100 * tipos[t] / max)) + '%"></i></button>'; }).join('') + '</div>' +
+          '<div class="rotulos">' + tl.map(function (t) { return '<div><b>' + tipos[t] + '</b><span>' + esc(t) + '</span></div>'; }).join('') + '</div>' : '<p class="suave">Nenhum veículo ainda.</p>') + '</section>' +
+        cartaoApp(L) + '</div>' +
       '<div class="duas"><section class="cartao prin" aria-labelledby="tFila">' +
         '<div class="linha-flex" style="margin-bottom:6px"><h2 id="tFila" class="sec-tit cresce">Precisa de você</h2>' +
         [['tudo', 'Tudo'], ['venc', 'Vencidos'], ['vence', 'Vencendo'], ['falta', 'Faltando'], ['rev', 'Revisão'], ['contr', 'Contratos']].filter(function (f) { return f[0] !== 'contr' || cont.contr || FILA === 'contr'; }).map(function (f) {
@@ -146,29 +151,21 @@
           '<select id="filaDoc" aria-label="Filtrar por documento" style="height:30px;width:auto;font-size:12px;border-radius:15px"><option value="">Todos os documentos</option>' +
           SIT.map(function (d) { var n = todosItens.filter(function (i) { return i.doc === d[0]; }).length; return '<option value="' + esc(d[0]) + '"' + (FILA_DOC === d[0] ? ' selected' : '') + '>' + esc(d[1]) + ' · ' + n + '</option>'; }).join('') + '</select></div>' +
         '<div id="fila"></div></section>' +
-        '<div class="lat">' + cartaoRecebidos() + cartaoApp(L) + '<section class="cartao" aria-labelledby="tFrota"><h2 id="tFrota" style="margin-bottom:12px">Frota por tipo</h2>' +
-          (tl.length ? '<div class="barras">' + tl.map(function (t) { return '<button class="b" data-tipo="' + esc(t) + '" title="Ver ' + esc(t) + '"><span>' + Math.round(100 * tipos[t] / veic.length) + '%</span><i style="height:' + Math.max(4, Math.round(100 * tipos[t] / max)) + '%"></i></button>'; }).join('') + '</div>' +
-          '<div class="rotulos">' + tl.map(function (t) { return '<div><b>' + tipos[t] + '</b><span>' + esc(t) + '</span></div>'; }).join('') + '</div>' : '<p class="suave">Nenhum veículo ainda.</p>') + '</section>' +
-          '<section class="cartao" aria-labelledby="tAtiv"><h2 id="tAtiv" style="margin-bottom:6px">Atividade recente</h2>' +
-          (D.atividade.length ? D.atividade.slice(0, 8).map(function (a) { return '<div class="ativ"><div>' + esc((a.usuario ? a.usuario + ': ' : '') + a.acao.charAt(0).toLowerCase() + a.acao.slice(1) + (a.motorista ? ' · ' + a.motorista : '')) + '</div><div class="q">' + esc(quando(a.quando)) + '</div></div>'; }).join('') : '<p class="suave">Nada ainda.</p>') + '</section>' +
+        '<div class="lat so-pc">' +
           '<section class="cartao"><div class="linha-flex"><div class="cresce"><b>Liberados para GO</b><div class="peq suave">Motoristas ativos com ANTT ativa</div></div><span style="font-size:28px;font-weight:700">' + L.filter(liberadoGo).length + '</span></div>' +
           '<div class="linha-flex" style="margin-top:10px"><button class="btn sec peq" id="verGo">Ver lista</button><button class="btn peq" id="impGoIni">Imprimir</button></div></section>' +
           '<section class="cartao" style="background:var(--azul-cl);border-color:#CCD9F3"><b>Resumo semanal por e-mail</b><div class="peq" style="margin-top:4px;color:#33415E">Toda segunda, às 7h, os administradores recebem o que vence nos próximos 30 dias.</div></section>' +
         '</div></div>';
     function kpi(r, v, d, f) { return '<button class="kpi" data-f="' + f + '"><span class="r">' + r + '</span><span class="v">' + v + '</span><span class="d">' + esc(d) + '</span></button>'; }
     desenharFila(itens);
-    setTimeout(function () { if (((location.hash || '#/inicio').replace(/^#\/?/, '').split('/')[0] || 'inicio') === 'inicio') { marcarRecebidosVistos(); contarRecebidosNovos(); } }, 4000);
     tela.querySelectorAll('[data-app]').forEach(function (a) { a.onclick = function () { FILTRO.app = a.dataset.app; FILTRO.f = 'ativos'; }; });
-    var bn = document.getElementById('bNotif');
-    if (bn) bn.onclick = function () { Notification.requestPermission().then(function (p) { C.aviso(p === 'granted' ? 'Pronto: o computador vai avisar quando chegar documento (com o sistema aberto).' : 'Notificações não permitidas no navegador.', p === 'granted' ? 'ok' : 'erro'); telaInicio(); }); };
     document.getElementById('filaDoc').onchange = function (e) { FILA_DOC = e.target.value; FILA_MAX = 40; telaInicio(); };
     tela.querySelectorAll('[data-fila]').forEach(function (b) { b.onclick = function () { FILA = b.dataset.fila; FILA_MAX = 40; telaInicio(); }; });
     tela.querySelectorAll('.kpi[data-f]').forEach(function (b) { b.onclick = function () { FILTRO = { q: '', f: b.dataset.f, tipo: '' }; ir('#/motoristas'); }; });
     tela.querySelectorAll('[data-tipo]').forEach(function (b) { b.onclick = function () { FILTRO = { q: '', f: 'ativos', tipo: b.dataset.tipo === 'Sem tipo' ? '' : b.dataset.tipo }; ir('#/motoristas'); }; });
     document.getElementById('verGo').onclick = function () { FILTRO = { q: '', f: 'go', tipo: '' }; ir('#/motoristas'); };
     document.getElementById('impGoIni').onclick = function () { imprimirListaGo(L.filter(liberadoGo).sort(function (a, b) { return a.motorista.localeCompare(b.motorista, 'pt-BR'); })); };
-    var bi = document.getElementById('buscaIni');
-    bi.onkeydown = function (e) { if (e.key === 'Enter') { FILTRO = { q: bi.value, f: 'todos', tipo: '' }; ir('#/motoristas'); } };
+    var bq = tela.querySelector('[data-q]'); if (bq) bq.onclick = function (e) { e.stopPropagation(); FILTRO = { q: '', f: 'quebrado', tipo: '' }; ir('#/motoristas'); };
   }
   // Documentos que os motoristas mandaram pelo link de cobrança (últimos 14 dias)
   function cartaoRecebidos() {
@@ -201,11 +198,84 @@
         return '<a href="#/motoristas" data-app="' + esc(k) + '" style="display:flex;align-items:center;gap:7px;text-decoration:none;color:inherit;font-size:13px"><i style="width:10px;height:10px;border-radius:3px;background:' + APP_COR[k] + ';flex:0 0 10px"></i><span class="cresce">' + k + '</span><b>' + n[k] + '</b><span class="suave" style="width:36px;text-align:right">' + Math.round(100 * n[k] / tot) + '%</span></a>';
       }).join('') + '</div></div><div class="peq suave" style="margin-top:8px">' + tot + ' motoristas ativos · clique para ver a lista</div></section>';
   }
+  // ---------------------------------------------------------------- sino de notificações
+  // Duas abas: "Recebidos pelo link" e "Atividade recente". Apagar = some só para este navegador.
+  var NOTIF_ABA = 'rec', NOTIF_SEL = null;
+  function chaveNotif(t, a) { return t + '|' + a.quando + '|' + (a.id || '') + '|' + (a.acao || '') + '|' + (a.detalhes || ''); }
+  function apagadas() { try { return JSON.parse(localStorage.getItem('notifApagadas') || '{}'); } catch (e) { return {}; } }
+  function notifApagada(t, a) { return !!apagadas()[chaveNotif(t, a)]; }
+  function apagarNotifs(chaves) {
+    var ap = apagadas(), lim = Date.now() - 60 * 86400000;
+    Object.keys(ap).forEach(function (k) { if (ap[k] < lim) delete ap[k]; });                 // limpa marcas antigas
+    chaves.forEach(function (k) { ap[k] = Date.now(); });
+    try { localStorage.setItem('notifApagadas', JSON.stringify(ap)); } catch (e) {}
+  }
+  function itensNotif(t) {
+    var l = t === 'rec' ? (D.recebidos || []) : (D.atividade || []);
+    return l.filter(function (a) { return !notifApagada(t, a); });
+  }
+  function abrirNotif() {
+    var p = document.getElementById('notif');
+    if (p && !p.classList.contains('oculto')) { fecharNotif(); return; }
+    if (!p) {
+      p = document.createElement('div'); p.id = 'notif'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Notificações');
+      document.body.appendChild(p);
+      document.addEventListener('click', function (e) { var pp = document.getElementById('notif'); if (pp && !pp.classList.contains('oculto') && e.target.isConnected && !pp.contains(e.target) && !e.target.closest('.sino')) fecharNotif(); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fecharNotif(); });
+    }
+    p.classList.remove('oculto'); NOTIF_SEL = null; desenharNotif();
+    marcarRecebidosVistos(); contarRecebidosNovos();
+  }
+  function fecharNotif() { var p = document.getElementById('notif'); if (p) p.classList.add('oculto'); }
+  function desenharNotif() {
+    var p = document.getElementById('notif'); if (!p) return;
+    var l = itensNotif(NOTIF_ABA), nr = itensNotif('rec').length, na = itensNotif('ativ').length, sel = NOTIF_SEL;
+    p.innerHTML = '<div class="n-cab"><b class="cresce">Notificações</b>' +
+      (l.length ? (sel ? '<button class="lnk" data-n="todos">' + (Object.keys(sel).length === l.length ? 'Desmarcar todos' : 'Selecionar todos') + '</button><button class="lnk" data-n="cancelar">Cancelar</button>'
+        : '<button class="lnk" data-n="selecionar">Selecionar</button>') : '') +
+      '<button class="n-x" data-n="fechar" aria-label="Fechar">×</button></div>' +
+      '<div class="n-abas"><button class="' + (NOTIF_ABA === 'rec' ? 'on' : '') + '" data-aba="rec">Recebidos pelo link' + (nr ? ' · ' + nr : '') + '</button><button class="' + (NOTIF_ABA === 'ativ' ? 'on' : '') + '" data-aba="ativ">Atividade recente' + (na ? ' · ' + na : '') + '</button></div>' +
+      '<div class="n-lista">' + (l.length ? l.map(function (a, i) {
+        var k = chaveNotif(NOTIF_ABA, a), novo = NOTIF_ABA === 'rec' && a.quando > (+p.dataset.visto || 0);
+        var txt = NOTIF_ABA === 'rec' ? '<b>' + esc(a.motorista) + '</b> enviou <b>' + esc(a.detalhes) + '</b>' :
+          esc((a.usuario ? a.usuario + ': ' : '') + a.acao.charAt(0).toLowerCase() + a.acao.slice(1)) + (a.motorista ? ' · <b>' + esc(a.motorista) + '</b>' : '');
+        return '<div class="n-it" data-k="' + esc(k) + '"><div class="n-conteudo">' +
+          (sel ? '<input type="checkbox" class="n-chk" aria-label="Selecionar"' + (sel[k] ? ' checked' : '') + '>' : '') +
+          '<a class="cresce" ' + (a.id ? 'href="#/motoristas/' + encodeURIComponent(a.id) + '/' + (NOTIF_ABA === 'rec' ? 'docs' : 'hist') + '"' : '') + '><div>' + txt + '</div><div class="q">' + esc(quando(a.quando)) + '</div></a>' +
+          (sel ? '' : '<button class="n-del" aria-label="Apagar" title="Apagar">×</button>') + '</div><div class="n-fundo">Apagar</div></div>';
+      }).join('') : '<div class="vazio" style="padding:30px 10px">' + (NOTIF_ABA === 'rec' ? 'Nenhum documento recebido pelo link nos últimos 14 dias.' : 'Nada por aqui.') + '</div>') + '</div>' +
+      (sel ? '<div class="n-rodape"><button class="btn verm" data-n="apagar"' + (Object.keys(sel).length ? '' : ' disabled') + '>Apagar ' + Object.keys(sel).length + ' selecionado' + (Object.keys(sel).length === 1 ? '' : 's') + '</button></div>' :
+        (NOTIF_ABA === 'rec' && window.Notification && Notification.permission === 'default' ? '<div class="n-rodape"><button class="btn sec peq" data-n="permitir">Avisar também no computador/celular</button></div>' : ''));
+    p.querySelectorAll('[data-aba]').forEach(function (b) { b.onclick = function () { NOTIF_ABA = b.dataset.aba; NOTIF_SEL = null; desenharNotif(); }; });
+    p.querySelectorAll('[data-n]').forEach(function (b) { b.onclick = function (e) {
+      e.stopPropagation(); var a = b.dataset.n;
+      if (a === 'fechar') return fecharNotif();
+      if (a === 'selecionar') NOTIF_SEL = {};
+      if (a === 'cancelar') NOTIF_SEL = null;
+      if (a === 'todos') { var tudo = Object.keys(NOTIF_SEL).length === l.length; NOTIF_SEL = {}; if (!tudo) l.forEach(function (x) { NOTIF_SEL[chaveNotif(NOTIF_ABA, x)] = 1; }); }
+      if (a === 'apagar') { apagarNotifs(Object.keys(NOTIF_SEL)); NOTIF_SEL = null; contarRecebidosNovos(); }
+      if (a === 'permitir') { Notification.requestPermission().then(function (r) { C.aviso(r === 'granted' ? 'Pronto: vai avisar quando chegar documento (com o sistema aberto).' : 'Notificações não permitidas no navegador.', r === 'granted' ? 'ok' : 'erro'); desenharNotif(); }); return; }
+      desenharNotif(); }; });
+    p.querySelectorAll('.n-it').forEach(function (it) {
+      var k = it.dataset.k, chk = it.querySelector('.n-chk'), del = it.querySelector('.n-del'), lnk = it.querySelector('a');
+      if (chk) { chk.onchange = function () { if (chk.checked) NOTIF_SEL[k] = 1; else delete NOTIF_SEL[k]; desenharNotif(); }; lnk.onclick = function (e) { e.preventDefault(); chk.checked = !chk.checked; chk.onchange(); }; return; }
+      var apagarEste = function () { it.classList.add('saindo'); setTimeout(function () { apagarNotifs([k]); contarRecebidosNovos(); desenharNotif(); }, 180); };
+      del.onclick = function (e) { e.stopPropagation(); apagarEste(); };
+      lnk.onclick = function () { if (window.matchMedia('(max-width:760px)').matches) fecharNotif(); };
+      // celular: deslizar para a esquerda apaga
+      var x0 = null, y0 = 0, dx = 0, c = it.querySelector('.n-conteudo');
+      it.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; c.style.transition = 'none'; }, { passive: true });
+      it.addEventListener('touchmove', function (e) { if (x0 === null) return; dx = e.touches[0].clientX - x0; if (Math.abs(e.touches[0].clientY - y0) > Math.abs(dx)) { dx = 0; return; } if (dx < 0) c.style.transform = 'translateX(' + dx + 'px)'; }, { passive: true });
+      it.addEventListener('touchend', function () { c.style.transition = ''; if (dx < -90) { c.style.transform = 'translateX(-110%)'; apagarEste(); } else c.style.transform = ''; x0 = null; });
+    });
+  }
+  document.querySelectorAll('.sino').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); abrirNotifVisto(); }; });
+  function abrirNotifVisto() { var antes = vistoRecebidos(); abrirNotif(); var p = document.getElementById('notif'); if (p && !p.classList.contains('oculto')) { p.dataset.visto = antes; desenharNotif(); } }
   function vistoRecebidos() { try { return +localStorage.getItem('vistoRecebidos') || 0; } catch (e) { return 0; } }
   function marcarRecebidosVistos() { try { var m = Math.max.apply(null, (D.recebidos || []).map(function (a) { return a.quando || 0; }).concat([0])); localStorage.setItem('vistoRecebidos', String(m)); } catch (e) {} }
   function contarRecebidosNovos() {
-    var n = (D && D.recebidos || []).filter(function (a) { return a.quando > vistoRecebidos(); }).length, b = document.getElementById('numRec');
-    if (b) { b.textContent = n; b.classList.toggle('oculto', !n); }
+    var n = (D && D.recebidos || []).filter(function (a) { return a.quando > vistoRecebidos() && !notifApagada('r', a); }).length;
+    document.querySelectorAll('.sino-num').forEach(function (b) { b.textContent = n; b.classList.toggle('oculto', !n); });
     return n;
   }
   function desenharFila(itens) {
