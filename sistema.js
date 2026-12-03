@@ -91,12 +91,18 @@
     document.querySelectorAll('.menu a.it').forEach(function (a) { a.classList.toggle('on', a.dataset.r === (p[0] === 'novo' || p[0] === 'importar' ? 'motoristas' : p[0])); });
     if (!D) { tela.innerHTML = '<div class="carregando">Carregando...</div>'; return; }
     window.scrollTo(0, 0);
+    var veioDe = ROTA_ANTERIOR; ROTA_ANTERIOR = p[0] || 'inicio';
     if (p[0] === 'motoristas') return telaMotoristas(p[1] || '', p[2] || 'docs');
     if (p[0] === 'novo') return telaNovo();
     if (p[0] === 'importar') return telaImportar();
-    if (p[0] === 'config') return telaConfig(p[1] || '');
+    if (p[0] === 'config') {
+      // entrando em Configurações vindo de outra tela: sempre começa pela logo (sem seção aberta)
+      if (p[1] && veioDe !== 'config') { history.replaceState(null, '', '#/config'); return telaConfig(''); }
+      return telaConfig(p[1] || '');
+    }
     return telaInicio();
   }
+  var ROTA_ANTERIOR = '';
   window.addEventListener('hashchange', rota);
   function ir(h) { if (location.hash === h) rota(); else location.hash = h; }
   function recarregar() { return carregar().then(rota).catch(erro); }
@@ -923,11 +929,11 @@
         '</div><div class="cfg-lista"><div class="cfg-linha"><span class="cfg-ic">🌗</span><span class="cresce"><b>Modo escuro</b><small>Vale só para este aparelho</small></span>' + botaoTema() + '</div></div>';
       ligarTema(tela); return;
     }
-    aba = abas.some(function (a) { return a[0] === aba; }) ? aba : 'empresa';
-    var atual = abas.filter(function (a) { return a[0] === aba; })[0];
+    var escolhida = abas.some(function (a) { return a[0] === aba; });
+    var atual = abas.filter(function (a) { return a[0] === aba; })[0] || ['', 'Escolha uma seção', '', '⚙️'];
     tela.innerHTML = '<div class="topo so-pc"><h1 class="cresce">Configurações</h1></div>' +
       '<div class="cfg-volta so-cel"><a href="#/config">‹ Configurações</a><h1>' + atual[3] + ' ' + esc(atual[1]) + '</h1></div>' +
-      '<div class="cfg-barra so-pc"><div class="cfg-menu"><button class="cfg-atual" type="button" aria-haspopup="true" aria-expanded="false"><span class="cfg-ic">' + atual[3] + '</span><span class="cresce"><small>Seção</small><b>' + esc(atual[1]) + '</b></span><span class="cfg-seta">▾</span></button>' +
+      '<div class="cfg-barra so-pc"><div class="cfg-menu"><button class="cfg-atual" type="button" aria-haspopup="true" aria-expanded="false"><span class="cfg-ic">' + atual[3] + '</span><span class="cresce"><small>' + (escolhida ? 'Seção' : 'Configurações') + '</small><b>' + esc(atual[1]) + '</b></span><span class="cfg-seta">▾</span></button>' +
         '<div class="cfg-caixa" role="menu">' + abas.map(function (a) {
           return '<a role="menuitem" class="' + (a[0] === aba ? 'on' : '') + '" href="#/config/' + a[0] + '"><span class="cfg-ic">' + a[3] + '</span><span><b>' + esc(a[1]) + '</b><small>' + esc(a[2]) + '</small></span></a>'; }).join('') + '</div></div>' +
         botaoTema() + '</div><div id="cfgBox"><div class="carregando">Carregando...</div></div>';
@@ -936,6 +942,12 @@
     document.addEventListener('click', function fora(e) { if (!mn.isConnected) return document.removeEventListener('click', fora); if (!mn.contains(e.target)) mn.classList.remove('aberto'); });
     ligarTema(tela);
     var box = document.getElementById('cfgBox');
+    if (!escolhida) {          // computador: antes de escolher a seção, só a logo no meio da tela
+      var nomeRazao = function (c) { return '<div class="cfg-vazio"><img src="logo.png" alt="PAMC"><p class="cfg-razao">' + esc((c && c.razao) || '') + '</p></div>'; };
+      box.innerHTML = nomeRazao(CFG);
+      api('obterConfig', '').then(function (c) { CFG = c; if (box.isConnected && box.querySelector('.cfg-vazio')) box.innerHTML = nomeRazao(c); }).catch(function () {});
+      return;
+    }
     // celular: cada linha das tabelas vira um cartão com o nome da coluna em cima de cada campo (nada fica cortado)
     var rotular = function () { box.querySelectorAll('table.t').forEach(function (t) {
       var cab = [].map.call(t.querySelectorAll('thead th'), function (th) { return th.textContent.trim(); });
@@ -958,7 +970,6 @@
       document.querySelectorAll('.tema-btn').forEach(function (x) { x.setAttribute('aria-checked', esc_); x.querySelector('.tema-txt').textContent = esc_ ? '🌙 Escuro' : '☀️ Claro'; });
     }; });
   }
-  (function () { var u = document.getElementById('temaMenu'); if (u) { u.innerHTML = botaoTema(); ligarTema(u); } })();
   function salvarCfg(parcial, btn, msg) {
     C.ocupado(btn, true, 'Salvando...');
     return api('salvarConfig', '', parcial).then(function (r) { C.aviso(msg || 'Salvo.', 'ok'); carregar(); return r; }).catch(erro).then(function (r) { C.ocupado(btn, false); return r; });
