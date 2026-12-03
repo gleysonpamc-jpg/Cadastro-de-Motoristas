@@ -146,8 +146,9 @@
         cartaoApp(L) + '</div>' +
       '<div class="duas"><section class="cartao prin" aria-labelledby="tFila">' +
         '<div class="linha-flex" style="margin-bottom:6px"><h2 id="tFila" class="sec-tit cresce">Precisa de você</h2>' +
+        '</div><div class="linha-flex filtros-sel" style="gap:6px;margin-bottom:6px"><label class="rot-filtro">Situação<select id="filaSit" aria-label="Situação" class="sel-filtro" style="height:34px;width:auto;font-size:13px;border-radius:17px;font-weight:600">' +
         [['tudo', 'Tudo'], ['venc', 'Vencidos'], ['vence', 'Vencendo'], ['falta', 'Faltando'], ['rev', 'Revisão'], ['contr', 'Contratos']].filter(function (f) { return f[0] !== 'contr' || cont.contr || FILA === 'contr'; }).map(function (f) {
-          return '<button class="pill' + (FILA === f[0] ? ' on' : '') + '" data-fila="' + f[0] + '">' + f[1] + ' · ' + cont[f[0]] + '</button>'; }).join('') +
+          return '<option value="' + f[0] + '"' + (FILA === f[0] ? ' selected' : '') + '>' + f[1] + ' · ' + cont[f[0]] + '</option>'; }).join('') + '</select></label>' +
           '<select id="filaDoc" aria-label="Filtrar por documento" style="height:30px;width:auto;font-size:12px;border-radius:15px"><option value="">Todos os documentos</option>' +
           SIT.map(function (d) { var n = todosItens.filter(function (i) { return i.doc === d[0]; }).length; return '<option value="' + esc(d[0]) + '"' + (FILA_DOC === d[0] ? ' selected' : '') + '>' + esc(d[1]) + ' · ' + n + '</option>'; }).join('') + '</select></div>' +
         '<div id="fila"></div></section>' +
@@ -160,7 +161,7 @@
     desenharFila(itens);
     tela.querySelectorAll('[data-app]').forEach(function (a) { a.onclick = function () { FILTRO.app = a.dataset.app; FILTRO.f = 'ativos'; }; });
     document.getElementById('filaDoc').onchange = function (e) { FILA_DOC = e.target.value; FILA_MAX = 40; telaInicio(); };
-    tela.querySelectorAll('[data-fila]').forEach(function (b) { b.onclick = function () { FILA = b.dataset.fila; FILA_MAX = 40; telaInicio(); }; });
+    document.getElementById('filaSit').onchange = function (e) { FILA = e.target.value; FILA_MAX = 40; telaInicio(); };
     tela.querySelectorAll('.kpi[data-f]').forEach(function (b) { b.onclick = function () { FILTRO = { q: '', f: b.dataset.f, tipo: '' }; ir('#/motoristas'); }; });
     tela.querySelectorAll('[data-tipo]').forEach(function (b) { b.onclick = function () { FILTRO = { q: '', f: 'ativos', tipo: b.dataset.tipo === 'Sem tipo' ? '' : b.dataset.tipo }; ir('#/motoristas'); }; });
     document.getElementById('verGo').onclick = function () { FILTRO = { q: '', f: 'go', tipo: '' }; ir('#/motoristas'); };
@@ -329,9 +330,8 @@
       '<a class="btn sec peq" href="#/importar" title="Importar ou exportar planilha">' + ICONE.sobe + ICONE.baixa + '</a>' +
       '<a class="btn peq" href="#/novo" aria-label="Novo motorista">' + ICONE.mais + '</a></div>' +
       '<label class="busca" style="min-width:0">' + ICONE.busca + '<span class="oculto">Buscar</span><input id="bq" placeholder="Nome, placa, código, CPF ou proprietário" value="' + esc(FILTRO.q) + '"></label>' +
-      '<div class="linha-flex filtros" style="gap:6px">' + [['ativos', 'Ativos'], ['pend', 'Com pendência'], ['go', 'Liberados GO'], ['equip', 'Celular/chip empresa'], ['quebrado', 'Quebrados'], ['rev', 'Revisão'], ['rep', 'Repetidos'], ['inativos', 'Inativos'], ['todos', 'Todos']].filter(function (f) { return f[0] !== 'rep' || cont.rep || FILTRO.f === 'rep'; }).map(function (f) {
-        return '<button class="pill' + (FILTRO.f === f[0] ? ' on' : '') + '" data-f="' + f[0] + '" style="height:30px;font-size:12px">' + f[1] + ' ' + cont[f[0]] + '</button>'; }).join('') +
-      '</div><div class="linha-flex filtros-sel" style="gap:6px;margin-top:6px">' +
+      '<div class="linha-flex filtros-sel" style="gap:6px"><label class="rot-filtro">Situação do motorista<select id="fsit" aria-label="Situação do motorista" class="sel-filtro" style="height:34px;width:auto;font-size:13px;border-radius:17px;font-weight:600">' + [['ativos', 'Ativos'], ['pend', 'Com pendência'], ['go', 'Liberados GO'], ['equip', 'Celular/chip empresa'], ['quebrado', 'Quebrados'], ['rev', 'Revisão'], ['rep', 'Repetidos'], ['inativos', 'Inativos'], ['todos', 'Todos']].filter(function (f) { return f[0] !== 'rep' || cont.rep || FILTRO.f === 'rep'; }).map(function (f) {
+        return '<option value="' + f[0] + '"' + (FILTRO.f === f[0] ? ' selected' : '') + '>' + f[1] + ' · ' + cont[f[0]] + '</option>'; }).join('') + '</select></label>' +
       '<select id="ftipo" aria-label="Tipo de veículo" style="height:30px;width:auto;font-size:12px;border-radius:15px"><option value="">Todos os tipos</option>' + tiposUsados.map(function (t) { return '<option' + (t === FILTRO.tipo ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>' +
       '<select id="fdoc" aria-label="Documento" style="height:30px;width:auto;font-size:12px;border-radius:15px"><option value="">Todos os documentos</option>' + SIT.map(function (s) { return '<option value="' + esc(s[0]) + '"' + (s[0] === FILTRO.doc ? ' selected' : '') + '>' + esc(s[1]) + '</option>'; }).join('') + '</select>' +
       (FILTRO.doc ? '<select id="fdocsit" aria-label="Situação do documento" style="height:30px;width:auto;font-size:12px;border-radius:15px">' + SIT_DOC.map(function (s) { return '<option value="' + s[0] + '"' + (s[0] === FILTRO.docSit ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select>' : '') + '</div>' +
@@ -356,7 +356,7 @@
     }
     lista();
     var bq = document.getElementById('bq'); bq.oninput = function () { FILTRO.q = bq.value; lista(); };
-    tela.querySelectorAll('.lista [data-f]').forEach(function (b) { b.onclick = function () { FILTRO.f = b.dataset.f; telaMotoristas(id, aba); }; });
+    document.getElementById('fsit').onchange = function (e) { FILTRO.f = e.target.value; telaMotoristas(id, aba); };
     var la = document.getElementById('limpaApp'); if (la) la.onclick = function () { FILTRO.app = ''; telaMotoristas(id, aba); };
     document.getElementById('ftipo').onchange = function (e) { FILTRO.tipo = e.target.value; lista(); };
     document.getElementById('fdoc').onchange = function (e) { FILTRO.doc = e.target.value; FILTRO.docSit = ''; telaMotoristas(id, aba); };

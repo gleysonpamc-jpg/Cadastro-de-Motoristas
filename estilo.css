@@ -168,6 +168,10 @@ table.t td input,table.t td select{height:36px}
 .n-rodape{padding:10px 14px;border-top:1px solid var(--borda);display:flex;justify-content:flex-end}
 .btn.verm{background:var(--verm);border-color:var(--verm);color:#fff}.btn.verm:disabled{opacity:.5}
 
+.rot-filtro{display:flex;flex-direction:column;gap:2px;font-size:11px;font-weight:600;color:var(--suave);margin:0}
+.filtros-sel{align-items:flex-end;flex-wrap:wrap}
+.sel-filtro{border:1.5px solid var(--azul)!important;color:var(--azul);background:#fff}
+
 /* ===================== CELULAR (até 760px): barra de abas embaixo, uma coluna, botões grandes ===================== */
 .so-cel{display:none!important}
 @media (max-width:760px){
@@ -260,4 +264,5 @@ table.t td input,table.t td select{height:36px}
   .app-corpo{flex-direction:row!important;align-items:center!important;gap:14px!important}
   .app-leg a{font-size:12px!important}
   .sep-q{display:none}.kpi [data-q]{display:block;white-space:nowrap;margin-top:1px}
+  .rot-filtro{flex:1 1 100%}.rot-filtro select{flex:none!important}
 }
