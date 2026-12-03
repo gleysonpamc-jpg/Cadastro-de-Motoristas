@@ -191,12 +191,12 @@
       var pct = 100 * n[k] / tot, a = '<circle r="' + r + '" cx="21" cy="21" fill="none" stroke="' + APP_COR[k] + '" stroke-width="6" stroke-dasharray="' + pct.toFixed(3) + ' ' + (100 - pct).toFixed(3) + '" stroke-dashoffset="' + (25 - acc).toFixed(3) + '"><title>' + k + ': ' + n[k] + '</title></circle>';
       acc += pct; return a; }).join('');
     var usam = n['Celular da empresa'] + n['Celular pessoal'];
-    return '<section class="cartao" aria-labelledby="tApp"><h2 id="tApp" style="margin-bottom:10px">App de entregas</h2><div class="linha-flex" style="gap:14px;align-items:center;flex-wrap:nowrap">' +
+    return '<section class="cartao" aria-labelledby="tApp"><h2 id="tApp" style="margin-bottom:10px">App de entregas</h2><div class="linha-flex app-corpo" style="gap:14px;align-items:center;flex-wrap:nowrap">' +
       '<svg viewBox="0 0 42 42" width="112" height="112" role="img" aria-label="Uso do app de entregas" style="flex:0 0 112px">' + arcos +
       '<text x="21" y="20.5" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor">' + Math.round(100 * usam / tot) + '%</text><text x="21" y="27" text-anchor="middle" font-size="3.6" fill="#667">usam o app</text></svg>' +
-      '<div class="cresce" style="display:flex;flex-direction:column;gap:5px">' + ordem.map(function (k) {
+      '<div class="cresce app-leg" style="display:flex;flex-direction:column;gap:5px">' + ordem.map(function (k) {
         return '<a href="#/motoristas" data-app="' + esc(k) + '" style="display:flex;align-items:center;gap:7px;text-decoration:none;color:inherit;font-size:13px"><i style="width:10px;height:10px;border-radius:3px;background:' + APP_COR[k] + ';flex:0 0 10px"></i><span class="cresce">' + k + '</span><b>' + n[k] + '</b><span class="suave" style="width:36px;text-align:right">' + Math.round(100 * n[k] / tot) + '%</span></a>';
-      }).join('') + '</div></div><div class="peq suave" style="margin-top:8px">' + tot + ' motoristas ativos · clique para ver a lista</div></section>';
+      }).join('') + '</div></div><div class="peq suave app-rod" style="margin-top:8px">' + tot + ' motoristas ativos · clique para ver a lista</div></section>';
   }
   // ---------------------------------------------------------------- sino de notificações
   // Duas abas: "Recebidos pelo link" e "Atividade recente". Apagar = some só para este navegador.

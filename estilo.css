@@ -230,7 +230,7 @@ table.t td input,table.t td select{height:36px}
   .filtros-sel select,#filaDoc{flex:1 1 100%!important;width:100%!important;height:42px!important;font-size:15px!important;border-radius:10px!important}
   #filaDoc{margin-top:4px}
   .lista a.m .chip{max-width:40%;white-space:normal;text-align:center;line-height:1.25}
-  .graficos{grid-template-columns:1fr;gap:14px;margin-bottom:14px}
+
   .sino-pc{display:none}
   .cel-topo .sino{display:inline-flex;width:38px;height:38px;flex:0 0 38px;margin-left:8px}
   #notif{inset:0;top:0;right:0;width:auto;max-height:none;border-radius:0;border:0;z-index:120}
@@ -238,5 +238,17 @@ table.t td input,table.t td select{height:36px}
   .n-conteudo{padding:13px 14px}.n-conteudo a{font-size:15px}
   .n-del{display:none}
   .n-rodape .btn{flex:1}
-  .graficos .barras{height:110px}.graficos h2{font-size:16px}
+  /* Início no celular: números, os 2 gráficos lado a lado e já um pedaço do "Precisa de você" na tela */
+  .topo{margin-bottom:8px}.topo h1{font-size:20px}
+  .kpis{gap:8px;margin-bottom:10px}
+  .kpi{padding:9px 11px;border-radius:10px}.kpi .r{font-size:11.5px}.kpi .v{font-size:21px;line-height:1.15}.kpi .d{font-size:11px}.kpi .barra{margin-top:4px}
+  .graficos{grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+  .graficos>.cartao{padding:10px 10px 8px;border-radius:10px}
+  .graficos h2{font-size:13px!important;margin-bottom:6px!important}
+  .graficos .barras{height:58px;gap:5px}.graficos .barras .b span{font-size:9.5px}.graficos .barras .b{gap:2px}
+  .graficos .rotulos{gap:5px;margin-top:3px}.graficos .rotulos div{font-size:9.5px;line-height:1.15}.graficos .rotulos b{font-size:11px}
+  .app-corpo{flex-direction:column!important;gap:6px!important;align-items:stretch!important}
+  .app-corpo svg{width:62px!important;height:62px!important;flex:0 0 62px!important;align-self:center}
+  .app-leg{gap:1px!important}.app-leg a{font-size:10.5px!important;gap:4px!important}.app-leg a .suave{width:28px!important}
+  .app-rod{display:none}
 }
