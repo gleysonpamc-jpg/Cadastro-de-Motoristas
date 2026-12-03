@@ -937,9 +937,10 @@
     var celular = window.matchMedia('(max-width:760px)').matches;
     // celular: "Ajustes" abre um menu; cada item abre a sua tela
     if (celular && !abas.some(function (a) { return a[0] === aba; })) {
-      tela.innerHTML = '<div class="topo"><h1 class="cresce">Configurações</h1></div><div class="cfg-lista">' + abas.map(function (a) {
+      document.body.classList.add('na-config');
+      tela.innerHTML = '<div class="topo cfg-topo-cel"><h1 class="cresce">Configurações</h1></div><div class="cfg-rolagem"><div class="cfg-lista">' + abas.map(function (a) {
           return '<a href="#/config/' + a[0] + '"><span class="cfg-ic">' + a[3] + '</span><span class="cresce"><b>' + esc(a[1]) + '</b><small>' + esc(a[2]) + '</small></span><span class="cfg-vai">›</span></a>'; }).join('') +
-        '</div><div class="cfg-lista"><div class="cfg-linha"><span class="cfg-ic">' + ICONE_CFG.tema + '</span><span class="cresce"><b>Modo escuro</b><small>Vale só para este aparelho</small></span>' + botaoTema() + '</div></div>';
+        '</div><div class="cfg-lista"><div class="cfg-linha"><span class="cfg-ic">' + ICONE_CFG.tema + '</span><span class="cresce"><b>Modo escuro</b><small>Vale só para este aparelho</small></span>' + botaoTema() + '</div></div></div>';
       ligarTema(tela); return;
     }
     var escolhida = abas.some(function (a) { return a[0] === aba; });
