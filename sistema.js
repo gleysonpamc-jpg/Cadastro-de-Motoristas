@@ -357,7 +357,7 @@
         return '<a class="m' + (x.id === id ? ' on' : '') + '" href="#/motoristas/' + encodeURIComponent(x.id) + '/' + aba + '"><span class="av">' + esc(iniciais(x.motorista)) + '</span>' +
           '<span class="cresce"><span class="n" style="display:block">' + esc(x.motorista) + '</span><span class="i">' + esc([x.cod || 'sem código', x.tipo, x.placa].filter(Boolean).join(' · ')) +
           (x.proprietario && C.semAcento(x.proprietario) !== C.semAcento(x.motorista) ? '<br>Dono: ' + esc(x.proprietario) : '') +
-          (temQuebrado(x) ? '<br><b style="color:var(--verm)">🔧 Veículo quebrado' + (x.quebradoDesde ? ' desde ' + esc(x.quebradoDesde) : '') + '</b>' : '') + (x.repetidos && x.repetidos.length ? '<br><b style="color:var(--av)">Repetido (mesmo CPF/CNPJ)</b>' : '') + '</span></span><span class="chip ' + p.cls + '">' + esc(p.txt) + '</span></a>';
+          (temQuebrado(x) ? '<br><b style="color:var(--verm)">' + ICONE_CFG.chave + ' Veículo quebrado' + (x.quebradoDesde ? ' desde ' + esc(x.quebradoDesde) : '') + '</b>' : '') + (x.repetidos && x.repetidos.length ? '<br><b style="color:var(--av)">Repetido (mesmo CPF/CNPJ)</b>' : '') + '</span></span><span class="chip ' + p.cls + '">' + esc(p.txt) + '</span></a>';
       }).join('') : '<div class="vazio">Nenhum cadastro com esse filtro.</div>';
     }
     lista();
@@ -917,20 +917,32 @@
 
   // ================================================================ CONFIGURAÇÕES
   var CFG = null;
+  var ICONE_CFG = {
+    empresa: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 9h1M14 9h1M9 13h1M14 13h1M9 17h1M14 17h1"/></svg>',
+    prazos: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M12 13v3l2 1.5"/></svg>',
+    usuarios: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.4 3.5 5.2"/></svg>',
+    contratos: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2.5H6.5A2 2 0 0 0 4.5 4.5v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8z"/><path d="M14 2.5V8h5.5M8.5 13h7M8.5 17h4.5"/></svg>',
+    backup: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 7v5c0 1.7 3.6 3 8 3s8-1.3 8-3V7"/><path d="M4 12v5c0 1.7 3.6 3 8 3s8-1.3 8-3v-5"/></svg>',
+    geral: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>',
+    tema: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
+    sol: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+    lua: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
+    chave: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.5 17.3a1.4 1.4 0 0 0 2 2l5.8-5.8a4 4 0 0 0 5.2-5.4l-2.4 2.4-2-2z"/></svg>'
+  };
   function telaConfig(aba) {
     if (!ehAdmin()) { tela.innerHTML = '<div class="vazio"><h2>Sem permissão</h2><p>As configurações são só para administradores.</p></div>'; return; }
-    var abas = [['empresa', 'Empresa e assinaturas', 'Nome da empresa, funcionários, quem assina e testemunhas', '🏢'], ['prazos', 'Prazos e documentos', 'Validade de cada documento, calendário do CRLV, tipos de veículo', '📅'],
-      ['usuarios', 'Usuários', 'Quem entra no sistema e com qual perfil', '👥'], ['contratos', 'Contratos', 'Modelos do contrato e termo do celular', '📄'], ['backup', 'Backup, e-mail e links', 'Cópias de segurança, resumo semanal e links públicos', '💾']];
+    var abas = [['empresa', 'Empresa e assinaturas', 'Nome da empresa, funcionários, quem assina e testemunhas', ICONE_CFG.empresa], ['prazos', 'Prazos e documentos', 'Validade de cada documento, calendário do CRLV, tipos de veículo', ICONE_CFG.prazos],
+      ['usuarios', 'Usuários', 'Quem entra no sistema e com qual perfil', ICONE_CFG.usuarios], ['contratos', 'Contratos', 'Modelos do contrato e termo do celular', ICONE_CFG.contratos], ['backup', 'Backup, e-mail e links', 'Cópias de segurança, resumo semanal e links públicos', ICONE_CFG.backup]];
     var celular = window.matchMedia('(max-width:760px)').matches;
     // celular: "Ajustes" abre um menu; cada item abre a sua tela
     if (celular && !abas.some(function (a) { return a[0] === aba; })) {
       tela.innerHTML = '<div class="topo"><h1 class="cresce">Configurações</h1></div><div class="cfg-lista">' + abas.map(function (a) {
           return '<a href="#/config/' + a[0] + '"><span class="cfg-ic">' + a[3] + '</span><span class="cresce"><b>' + esc(a[1]) + '</b><small>' + esc(a[2]) + '</small></span><span class="cfg-vai">›</span></a>'; }).join('') +
-        '</div><div class="cfg-lista"><div class="cfg-linha"><span class="cfg-ic">🌗</span><span class="cresce"><b>Modo escuro</b><small>Vale só para este aparelho</small></span>' + botaoTema() + '</div></div>';
+        '</div><div class="cfg-lista"><div class="cfg-linha"><span class="cfg-ic">' + ICONE_CFG.tema + '</span><span class="cresce"><b>Modo escuro</b><small>Vale só para este aparelho</small></span>' + botaoTema() + '</div></div>';
       ligarTema(tela); return;
     }
     var escolhida = abas.some(function (a) { return a[0] === aba; });
-    var atual = abas.filter(function (a) { return a[0] === aba; })[0] || ['', 'Escolha uma seção', '', '⚙️'];
+    var atual = abas.filter(function (a) { return a[0] === aba; })[0] || ['', 'Escolha uma seção', '', ICONE_CFG.geral];
     tela.innerHTML = '<div class="topo so-pc"><h1 class="cresce">Configurações</h1></div>' +
       '<div class="cfg-volta so-cel"><a href="#/config">‹ Configurações</a><h1>' + atual[3] + ' ' + esc(atual[1]) + '</h1></div>' +
       '<div class="cfg-barra so-pc"><div class="cfg-menu"><button class="cfg-atual" type="button" aria-haspopup="true" aria-expanded="false"><span class="cfg-ic">' + atual[3] + '</span><span class="cresce"><small>' + (escolhida ? 'Seção' : 'Configurações') + '</small><b>' + esc(atual[1]) + '</b></span><span class="cfg-seta">▾</span></button>' +
@@ -961,13 +973,13 @@
   }
   // ---------------------------------------------------------------- modo escuro
   function temaEscuro() { return document.documentElement.getAttribute('data-tema') === 'escuro'; }
-  function botaoTema() { return '<button type="button" class="tema-btn" role="switch" aria-checked="' + temaEscuro() + '" title="Modo escuro"><span class="tema-trilho"><i></i></span><span class="tema-txt">' + (temaEscuro() ? '🌙 Escuro' : '☀️ Claro') + '</span></button>'; }
+  function botaoTema() { return '<button type="button" class="tema-btn" role="switch" aria-checked="' + temaEscuro() + '" title="Modo escuro"><span class="tema-trilho"><i></i></span><span class="tema-txt">' + (temaEscuro() ? ICONE_CFG.lua + 'Escuro' : ICONE_CFG.sol + 'Claro') + '</span></button>'; }
   function ligarTema(raiz) {
     raiz.querySelectorAll('.tema-btn').forEach(function (b) { b.onclick = function () {
       var esc_ = !temaEscuro();
       if (esc_) document.documentElement.setAttribute('data-tema', 'escuro'); else document.documentElement.removeAttribute('data-tema');
       try { localStorage.setItem('tema', esc_ ? 'escuro' : 'claro'); } catch (e) {}
-      document.querySelectorAll('.tema-btn').forEach(function (x) { x.setAttribute('aria-checked', esc_); x.querySelector('.tema-txt').textContent = esc_ ? '🌙 Escuro' : '☀️ Claro'; });
+      document.querySelectorAll('.tema-btn').forEach(function (x) { x.setAttribute('aria-checked', esc_); x.querySelector('.tema-txt').innerHTML = esc_ ? ICONE_CFG.lua + 'Escuro' : ICONE_CFG.sol + 'Claro'; });
     }; });
   }
   function salvarCfg(parcial, btn, msg) {

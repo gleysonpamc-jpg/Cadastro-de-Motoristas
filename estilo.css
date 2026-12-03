@@ -177,7 +177,9 @@ table.t td input,table.t td select{height:36px}
 .cfg-menu{position:relative;flex:0 1 420px}
 .cfg-atual{display:flex;align-items:center;gap:10px;width:100%;background:var(--cartao,#fff);border:1.5px solid var(--azul);border-radius:12px;padding:8px 14px;cursor:pointer;text-align:left;color:var(--texto)}
 .cfg-atual small{display:block;font-size:11px;color:var(--suave);font-weight:600}.cfg-atual b{font-size:15px}
-.cfg-ic{font-size:20px;width:28px;text-align:center;flex:0 0 28px}.cfg-seta{color:var(--azul);transition:transform .15s}
+.cfg-ic{width:36px;height:36px;flex:0 0 36px;border-radius:10px;background:var(--azul-cl);color:var(--azul);display:inline-flex;align-items:center;justify-content:center}
+.cfg-caixa a.on .cfg-ic,.cfg-atual .cfg-ic{background:var(--azul);color:#fff}
+.tema-txt{display:inline-flex;align-items:center;gap:5px}.cfg-seta{color:var(--azul);transition:transform .15s}
 .cfg-caixa{position:absolute;top:calc(100% + 6px);left:0;width:min(520px,92vw);background:var(--cartao,#fff);border:1px solid var(--linha);border-radius:14px;box-shadow:0 14px 40px #0b1f3a33;padding:8px;display:none;z-index:61}
 .cfg-caixa::before{content:"";position:absolute;left:0;right:0;top:-8px;height:8px}
 .cfg-caixa a{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:10px;text-decoration:none;color:var(--texto)}
