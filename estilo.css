@@ -173,7 +173,12 @@ table.t td input,table.t td select{height:36px}
 .sel-filtro{border:1.5px solid var(--azul)!important;color:var(--azul);background:#fff}
 
 /* Configurações: barra fixa com caixa de seções (computador: passa o mouse; celular: toque) */
-.cfg-barra{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:12px;margin:0 -4px 18px;padding:8px 4px;background:var(--fundo)}
+.cfg-fixo{position:sticky;top:0;z-index:60;background:var(--fundo);margin:-8px -6px 18px;padding:8px 6px 10px;border-bottom:1px solid transparent}
+.cfg-tit{display:flex;align-items:center;gap:14px;margin-bottom:12px}.cfg-tit h1{margin:0;font-size:26px}
+.cfg-tit .tema-btn{margin:0}
+.sino-cfg{flex:0 0 42px}
+.na-config .sino-pc{display:none}
+.cfg-barra{display:flex;align-items:center;gap:12px}
 .cfg-menu{position:relative;flex:0 1 420px}
 .cfg-atual{display:flex;align-items:center;gap:10px;width:100%;background:var(--cartao,#fff);border:1.5px solid var(--azul);border-radius:12px;padding:8px 14px;cursor:pointer;text-align:left;color:var(--texto)}
 .cfg-atual small{display:block;font-size:11px;color:var(--suave);font-weight:600}.cfg-atual b{font-size:15px}
@@ -193,11 +198,11 @@ table.t td input,table.t td select{height:36px}
 .tema-trilho i{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 3px #0004}
 .tema-btn[aria-checked="true"] .tema-trilho{background:var(--azul)}.tema-btn[aria-checked="true"] .tema-trilho i{left:21px}
 .tema-menu{padding:0 14px 8px}.tema-menu .tema-btn{color:#C9D8E6}
-.cfg-barra .tema-btn{margin-left:auto;margin-right:56px}
 
-.cfg-vazio{min-height:calc(100vh - 230px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;color:var(--suave)}
-.cfg-vazio img{width:260px;max-width:60%;background:#fff;border-radius:18px;padding:22px 28px;box-shadow:0 8px 30px #0b1f3a1f}
-.cfg-vazio p{margin:0;max-width:480px}.cfg-razao{font-size:17px;font-weight:700;color:var(--texto);letter-spacing:.2px;line-height:1.35;overflow-wrap:anywhere}
+
+.cfg-vazio{min-height:calc(100vh - 240px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;color:var(--suave)}
+.cfg-vazio img{width:420px;max-width:70%;background:#fff;border-radius:18px;padding:22px 28px;box-shadow:0 8px 30px #0b1f3a1f}
+.cfg-vazio p{margin:0;max-width:480px}.cfg-razao{font-size:20px;font-weight:700;color:var(--texto);letter-spacing:.2px;line-height:1.35;overflow-wrap:anywhere}
 
 /* ===================== MODO ESCURO ===================== */
 html[data-tema="escuro"]{--fundo:#0F1622;--cartao:#182233;--texto:#E6ECF4;--suave:#9AA8BC;--linha:#2A3547;--linha2:#223044;--borda:#36435A;--azul-cl:#1C3550;
@@ -324,8 +329,10 @@ html[data-tema="escuro"] [style*="border-color:#CCD9F3"]{border-color:var(--linh
   .cfg-lista .tema-txt{display:none}
   .cfg-vai{font-size:26px;color:var(--suave);line-height:1}
   .cfg-volta{position:sticky;top:62px;z-index:60;background:var(--fundo);margin:-14px -12px 12px;padding:10px 12px 8px;border-bottom:1px solid var(--linha)}
-  .cfg-volta a{font-weight:600;color:var(--azul);text-decoration:none;font-size:15px}
-  .cfg-volta h1{font-size:19px;margin:4px 0 0}
+  .cfg-volta.so-cel{display:flex!important;align-items:center;gap:10px}
+  .cfg-volta h1{font-size:18px;margin:0;flex:1;display:flex;align-items:center;gap:10px;min-width:0;line-height:1.25}
+  .cfg-voltar{flex:0 0 42px;width:42px;height:42px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--cartao,#fff);color:var(--azul);border:1px solid var(--linha);box-shadow:0 1px 4px #0001}
+  .cfg-voltar:active{background:var(--azul-cl)}
   /* tabelas das Configurações no celular: cada linha vira um cartão */
   #cfgBox .tab-box{border:0;overflow:visible}
   #cfgBox table.t,#cfgBox table.t tbody{display:block;width:100%}

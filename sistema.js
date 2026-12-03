@@ -87,6 +87,7 @@
     });
   }
   function rota() {
+    document.body.classList.remove('na-config');
     var p = (location.hash || '#/inicio').replace(/^#\/?/, '').split('/').map(decodeURIComponent);
     document.querySelectorAll('.menu a.it').forEach(function (a) { a.classList.toggle('on', a.dataset.r === (p[0] === 'novo' || p[0] === 'importar' ? 'motoristas' : p[0])); });
     if (!D) { tela.innerHTML = '<div class="carregando">Carregando...</div>'; return; }
@@ -943,16 +944,20 @@
     }
     var escolhida = abas.some(function (a) { return a[0] === aba; });
     var atual = abas.filter(function (a) { return a[0] === aba; })[0] || ['', 'Escolha uma seção', '', ICONE_CFG.geral];
-    tela.innerHTML = '<div class="topo so-pc"><h1 class="cresce">Configurações</h1></div>' +
-      '<div class="cfg-volta so-cel"><a href="#/config">‹ Configurações</a><h1>' + atual[3] + ' ' + esc(atual[1]) + '</h1></div>' +
-      '<div class="cfg-barra so-pc"><div class="cfg-menu"><button class="cfg-atual" type="button" aria-haspopup="true" aria-expanded="false"><span class="cfg-ic">' + atual[3] + '</span><span class="cresce"><small>' + (escolhida ? 'Seção' : 'Configurações') + '</small><b>' + esc(atual[1]) + '</b></span><span class="cfg-seta">▾</span></button>' +
+    tela.innerHTML = '<div class="cfg-volta so-cel"><h1><span class="cfg-ic">' + atual[3] + '</span><span>' + esc(atual[1]) + '</span></h1>' +
+        '<a class="cfg-voltar" href="#/config" aria-label="Voltar para Configurações" title="Voltar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M11 18l-6-6 6-6"/></svg></a></div>' +
+      '<div class="cfg-fixo so-pc"><div class="cfg-tit"><h1 class="cresce">Configurações</h1>' + botaoTema() +
+        '<button class="sino sino-cfg" type="button" aria-label="Notificações" title="Notificações">' + document.querySelector('.sino-pc').innerHTML.replace(/<span class="sino-num[^>]*>[^<]*<\/span>/, '') + '<span class="sino-num oculto"></span></button></div>' +
+      '<div class="cfg-barra"><div class="cfg-menu"><button class="cfg-atual" type="button" aria-haspopup="true" aria-expanded="false"><span class="cfg-ic">' + atual[3] + '</span><span class="cresce"><small>' + (escolhida ? 'Seção' : 'Configurações') + '</small><b>' + esc(atual[1]) + '</b></span><span class="cfg-seta">▾</span></button>' +
         '<div class="cfg-caixa" role="menu">' + abas.map(function (a) {
           return '<a role="menuitem" class="' + (a[0] === aba ? 'on' : '') + '" href="#/config/' + a[0] + '"><span class="cfg-ic">' + a[3] + '</span><span><b>' + esc(a[1]) + '</b><small>' + esc(a[2]) + '</small></span></a>'; }).join('') + '</div></div>' +
-        botaoTema() + '</div><div id="cfgBox"><div class="carregando">Carregando...</div></div>';
+        '</div></div></div><div id="cfgBox"><div class="carregando">Carregando...</div></div>';
     var mn = tela.querySelector('.cfg-menu'), bt = mn.querySelector('.cfg-atual');
     bt.onclick = function (e) { e.stopPropagation(); var a = mn.classList.toggle('aberto'); bt.setAttribute('aria-expanded', a); };      // celular: toque abre/fecha
     document.addEventListener('click', function fora(e) { if (!mn.isConnected) return document.removeEventListener('click', fora); if (!mn.contains(e.target)) mn.classList.remove('aberto'); });
     ligarTema(tela);
+    var sc = tela.querySelector('.sino-cfg'); if (sc) sc.onclick = function (e) { e.stopPropagation(); abrirNotifVisto(); };
+    document.body.classList.add('na-config'); contarRecebidosNovos();
     var box = document.getElementById('cfgBox');
     if (!escolhida) {          // computador: antes de escolher a seção, só a logo no meio da tela
       var nomeRazao = function (c) { return '<div class="cfg-vazio"><img src="logo.png" alt="PAMC"><p class="cfg-razao">' + esc((c && c.razao) || '') + '</p></div>'; };
