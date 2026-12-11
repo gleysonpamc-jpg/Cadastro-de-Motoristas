@@ -290,6 +290,7 @@ main{max-width:1240px;margin:0 auto;padding:20px max(4vw,16px) 60px}
 .via .ins{font-size:1.1em;font-weight:700;text-decoration:underline;border-bottom:1px solid #111;width:100%;padding-bottom:1.5mm;margin-top:18mm}
 .via .ent{font-size:46pt;font-weight:800;margin-top:3mm;line-height:1.2}
 .via .cl{font-size:46pt;font-weight:800;line-height:1.2}
+.via .cl.vn{font-size:54pt}.via .cl.rt{font-size:36pt}
 .via .ob{font-size:1em;color:#333;margin-top:1mm}
 #print .via .dt,.via .dt{position:absolute;right:12mm;bottom:8mm;font-size:10pt;color:#333;white-space:nowrap}
 .via:not(.e) .vc2{border-bottom:2px solid #111;width:100%;padding-bottom:1mm;margin-bottom:2mm}
@@ -300,9 +301,9 @@ main{max-width:1240px;margin:0 auto;padding:20px max(4vw,16px) 60px}
 .via.e .ob{font-size:18pt;margin-top:6mm;color:#222}
 #medir{position:absolute;left:-9999px;top:0;width:210mm}
 .via.e{padding-top:55mm}.via.e .vc{font-size:44pt;line-height:1.15}.via.e .mn{font-size:48pt;line-height:1.2;border:0;margin-bottom:22mm;padding:0}
-.via.e .ent{font-size:52pt;line-height:1.2;margin:0;border-bottom:2px solid #111;width:100%;padding-bottom:2mm}.via.e .cl{font-size:56pt;line-height:1.2;margin-top:3mm}
+.via.e .ent{font-size:52pt;line-height:1.2;margin:0;border-bottom:2px solid #111;width:100%;padding-bottom:2mm}.via.e .cl{font-size:56pt;line-height:1.2;margin-top:3mm}.via.e .cl.vn{font-size:60pt}.via.e .cl.rt{font-size:42pt}
 @page{size:A4 portrait;margin:0}
-@media print{html,body{height:auto!important;overflow:visible!important}body{display:block!important;background:#fff}header,#sc,#medir{display:none!important}#print{display:block}#print .via{page-break-inside:avoid}}
+@media print{html,body{height:auto!important;overflow:visible!important}body{display:block!important;background:#fff}body>*:not(#print){display:none!important}#print{display:block}#print .via{page-break-inside:avoid}}
 </style>
 <div id="carga" role="status">Carregando motoristas e lançamentos…</div><div id="print"></div><div id="medir" aria-hidden="true"></div>
 
@@ -416,28 +417,30 @@ $('#f').oninput=prev;$('#vai').addEventListener('change',dvai);$('#f').onchange=
 let comData=false;
 function grupos(itens){const G=[];itens.forEach(i=>{let g=G.find(x=>x.sold===i.sold&&x.tipo===i.tipo);if(!g)G.push(g={sold:i.sold,tipo:i.tipo,its:[]});g.its.push(i)});return G}
 const frase=t=>t==='entregar'?'Somente entregar a Pendência':'Entregar a Pendência, e recolher assinatura';
-function via(p){if(p.kind==='entrega')return `<div class="via e"><div class="vc">Vem Com</div><div class="mn">${esc(p.mot||'—')}</div>${p.vai?`<div class="ent vc2">Vai com</div><div class="cl">${esc(p.vai)}</div>`:'<div class="ent">A DEFINIR</div>'}<div class="cl">${esc(p.rota||'—')}</div>${p.obs?`<div class="ob">${esc(p.obs)}</div>`:''}${comData?`<div class="dt">${esc(br(p.data))}</div>`:''}</div>`;
+function via(p){if(p.kind==='entrega')return `<div class="via e"><div class="vc">Vem Com</div><div class="mn">${esc(p.mot||'—')}</div>${p.vai?`<div class="ent vc2">Vai com</div><div class="cl vn">${esc(p.vai)}</div>`:'<div class="ent">A DEFINIR</div>'}<div class="cl rt">${esc(p.rota||'—')}</div>${p.obs?`<div class="ob">${esc(p.obs)}</div>`:''}${comData?`<div class="dt">${esc(br(p.data))}</div>`:''}</div>`;
  const tps=[...new Set((p.itens.length?p.itens:[{tipo:'assinatura'}]).map(i=>i.tipo||'assinatura'))];const um=tps.length===1;const it=p.itens.length?p.itens:[{sold:'',sku:'',qtd:'',un:'',nf:''}];
  return `<div class="via"><div class="vc">Vem Com</div><div class="mn">${esc(p.mot||'—')}</div>
  <div class="pt">${p.ambos?'Pendência e Reentrega':'Pendência'}</div>
  <div class="its">${grupos(it).map(g=>`<div class="bl">${g.sold?`<div class="sd">SOLD: ${esc(g.sold)}</div>`:''}${g.its.map(i=>`<div class="ik"><div>SKU: ${esc(i.sku)} – ${esc(i.qtd)} ${esc(i.un)}</div><div class="nf">NF: ${esc(i.nf)}</div></div>`).join('')}${um?'':`<div class="gi"><span class="at">ATENÇÃO!</span><span class="q">“${frase(g.tipo)}”</span></div>`}</div>`).join('')}</div>
  <div class="ins${um?'':' vz'}">${um?'<span class="at">ATENÇÃO!</span><span class="q">“'+frase(tps[0])+'”</span>':''}</div>
- ${p.vai?`<div class="ent vc2">Vai com</div><div class="cl">${esc(p.vai)}</div>`:'<div class="ent">A DEFINIR</div>'}
- <div class="cl">${esc(p.rota||'—')}</div>
+ ${p.vai?`<div class="ent vc2">Vai com</div><div class="cl vn">${esc(p.vai)}</div>`:'<div class="ent">A DEFINIR</div>'}
+ <div class="cl rt">${esc(p.rota||'—')}</div>
  ${p.obs?`<div class="ob">${esc(p.obs)}</div>`:''}
  ${comData?`<div class="dt">${esc(br(p.data))}</div>`:''}
 </div>`}
 /* ajusta: cada linha numa linha só e tudo dentro da folha */
 function ajustar(box){const v=box.querySelector('.via');if(!v)return;const ins=v.querySelector('.ins');
  const cabe=()=>v.scrollHeight<=v.clientHeight+1;
- const its=v.querySelector('.its');if(!its){v.querySelectorAll('.via>div').forEach(e=>{e.style.fontSize='';let n=0;while(e.scrollWidth>e.clientWidth+1&&n<60){const f=parseFloat(getComputedStyle(e).fontSize);e.style.fontSize=(f*.95)+'px';n++}});return}
+ const its=v.querySelector('.its');if(!its){v.querySelectorAll('.via>div').forEach(e=>{e.style.fontSize='';let n=0;while(e.scrollWidth>e.clientWidth+1&&n<60){const f=parseFloat(getComputedStyle(e).fontSize);e.style.fontSize=(f*.95)+'px';n++}});vnMaior(v);return}
  let k=14;v.style.fontSize=k+'pt';v.style.paddingTop='';ins.style.marginTop='';its.style.columnCount='';
  if(!cabe()){v.style.paddingTop='15mm';ins.style.marginTop='8mm'}
  while(!cabe()&&k>10){k-=.25;v.style.fontSize=k+'pt'}
  if(!cabe()){its.style.columnCount=2;k=13;v.style.fontSize=k+'pt';while(!cabe()&&k>8){k-=.25;v.style.fontSize=k+'pt'}}
  if(!cabe()){its.style.columnCount=3;k=11;v.style.fontSize=k+'pt';while(!cabe()&&k>7){k-=.25;v.style.fontSize=k+'pt'}}
  if(!cabe()){its.style.columnCount=4;k=9;v.style.fontSize=k+'pt';while(!cabe()&&k>3){k-=.25;v.style.fontSize=k+'pt'}}
- v.querySelectorAll('.via>div:not(.its),.bl>.sd,.bl>.gi,.ik>div').forEach(e=>{e.style.fontSize='';let n=0;while(e.scrollWidth>e.clientWidth+1&&n<60){const f=parseFloat(getComputedStyle(e).fontSize);e.style.fontSize=(f*.95)+'px';n++}})}
+ v.querySelectorAll('.via>div:not(.its),.bl>.sd,.bl>.gi,.ik>div').forEach(e=>{e.style.fontSize='';let n=0;while(e.scrollWidth>e.clientWidth+1&&n<60){const f=parseFloat(getComputedStyle(e).fontSize);e.style.fontSize=(f*.95)+'px';n++}});vnMaior(v)}
+/* o nome de quem vai sempre maior que a rota */
+function vnMaior(v){const a=v.querySelector('.vn'),r=v.querySelector('.rt');if(!a||!r)return;const fa=parseFloat(getComputedStyle(a).fontSize),fr=parseFloat(getComputedStyle(r).fontSize);if(fr>fa*.75)r.style.fontSize=(fa*.75)+'px'}
 function folha(p,n){const m=$('#medir');m.innerHTML=via(p);ajustar(m);const h=m.innerHTML;m.innerHTML='';return n===1?h:h+h}
 function prev(){const d=ler();$('#prev').innerHTML=via(d);ajustar($('#prev'))}
 function imprimir(p,n){$('#print').innerHTML=folha(p,n);setTimeout(()=>window.print(),50)}
