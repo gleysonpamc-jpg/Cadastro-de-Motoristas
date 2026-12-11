@@ -356,7 +356,7 @@ setInterval(()=>{if(carregado&&!document.hidden&&!escondido()&&!sincronizando)ca
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&carregado)carregar(false).catch(()=>{})});
 addEventListener('storage',e=>{if(e.key==='tema'){if(e.newValue==='escuro')document.documentElement.setAttribute('data-theme','dark');else document.documentElement.setAttribute('data-theme','light')}});
 /* Apps Script antigo (sem "Nova versão"): avisa em vermelho no topo */
-function avisoVersao(v){let e=document.getElementById('avVer');if(v>=5){if(e)e.remove();return}if(e)return;e=document.createElement('div');e.id='avVer';e.style.cssText='background:#C8102E;color:#fff;padding:10px 16px;font:600 14px/1.4 Arial,sans-serif;text-align:center';e.textContent='O Apps Script ainda está na versão antiga, por isso a lista de motoristas está desatualizada. No Apps Script: Implantar › Gerenciar implantações › lápis › Nova versão › Implantar.';document.body.prepend(e)}
+function avisoVersao(v){let e=document.getElementById('avVer');if(v>=6){if(e)e.remove();return}if(e)return;e=document.createElement('div');e.id='avVer';e.style.cssText='background:#C8102E;color:#fff;padding:10px 16px;font:600 14px/1.4 Arial,sans-serif;text-align:center';e.textContent='O Apps Script ainda está na versão antiga, por isso a lista de motoristas está desatualizada. No Apps Script: Implantar › Gerenciar implantações › lápis › Nova versão › Implantar.';document.body.prepend(e)}
 /* lançamentos já salvos: troca o nome antigo pelo atual do cadastro (pela placa) */
 function porPlaca(L){if(!M.length)return;const mp={};M.forEach(n=>{const m=/\s-\s([A-Z0-9]+)$/.exec(n);if(m)mp[m[1]]=n});
  const f=v=>{const m=/-\s?([A-Z0-9]{5,8})$/.exec(v||'');return m&&mp[m[1]]?mp[m[1]]:v};
