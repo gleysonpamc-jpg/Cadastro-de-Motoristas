@@ -347,7 +347,7 @@ function sincronizar(){if(!carregado)return;if(sincronizando){denovo=true;return
   Object.keys(env).forEach(id=>SNAP[id]=env[id]);d.ex.forEach(id=>delete SNAP[id]);guardar(r.P);juntar(r.P);estado('Salvo');atualizarTela();
   if(denovo||diff().s.length||diff().ex.length){denovo=false;sincronizar()}})
  .catch(e=>{sincronizando=false;erroSinc=e;estado('Não salvou: '+(e.message||'erro')+' · tentando de novo…',1);setTimeout(sincronizar,10000)})}
-function carregar(prim){return API('pendCarregar',['']).then(r=>{M=(r.M||[]).map(m=>m.nome);U=r.U||[];guardar(r.P);refUn();if(prim){migrar(r.P);P=r.P;snap(P);carregado=true}else if(!sincronizando&&!diff().s.length&&!diff().ex.length)juntar(r.P);atualizarTela(!prim)})}
+function carregar(prim){return API('pendCarregar',['']).then(r=>{avisoVersao(r.v);M=(r.M||[]).map(m=>m.nome);U=r.U||[];guardar(r.P);refUn();if(prim){migrar(r.P);P=r.P;snap(P);carregado=true}else if(!sincronizando&&!diff().s.length&&!diff().ex.length)juntar(r.P);atualizarTela(!prim)})}
 function atualizarTela(soft){fillSel($('#mot').value,$('#vai').value);conta();const v=document.querySelector('header nav button.on')?.dataset.v;const fx=document.activeElement;const dentro=id=>fx&&$('#v-'+id)?.contains(fx)&&/INPUT|SELECT|TEXTAREA/.test(fx.tagName);
  if(v==='def'&&!(soft&&dentro('def')))defs();if(v==='lista'&&!(soft&&dentro('lista')))lista();if(v==='pain')painel();if(v==='mot'&&!(soft&&dentro('mot')))mots()}
 const escondido=()=>{try{return !!window.frameElement&&!window.frameElement.offsetParent}catch(e){return false}};
@@ -355,7 +355,13 @@ window.pendAtualizar=()=>{if(carregado&&!sincronizando)carregar(false).catch(()=
 setInterval(()=>{if(carregado&&!document.hidden&&!escondido()&&!sincronizando)carregar(false).catch(()=>{})},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&carregado)carregar(false).catch(()=>{})});
 addEventListener('storage',e=>{if(e.key==='tema'){if(e.newValue==='escuro')document.documentElement.setAttribute('data-theme','dark');else document.documentElement.setAttribute('data-theme','light')}});
-function migrar(L){L.forEach(p=>{if(!p.kind)p.kind='pendencia';(p.itens||[]).forEach(i=>{if(!i.tipo)i.tipo=p.tipo==='entregar'?'entregar':'assinatura'});if(!p.fase)p.fase=p.vai?'registrada':'definir';if(p.rota==null){p.rota=p.cli||'';p.itens=(p.itens||[]).map((i,k)=>({sold:p.sold||'',nf:p.nf||'',val:k?0:(p.val||0),...i}))}if(!p.itens)p.itens=[]})}
+/* Apps Script antigo (sem "Nova versão"): avisa em vermelho no topo */
+function avisoVersao(v){let e=document.getElementById('avVer');if(v===2){if(e)e.remove();return}if(e)return;e=document.createElement('div');e.id='avVer';e.style.cssText='background:#C8102E;color:#fff;padding:10px 16px;font:600 14px/1.4 Arial,sans-serif;text-align:center';e.textContent='O Apps Script ainda está na versão antiga, por isso os nomes não vêm do proprietário. No Apps Script: Implantar › Gerenciar implantações › lápis › Nova versão › Implantar.';document.body.prepend(e)}
+/* lançamentos já salvos: troca o nome antigo pelo atual do cadastro (pela placa) */
+function porPlaca(L){if(!M.length)return;const mp={};M.forEach(n=>{const m=/\s-\s([A-Z0-9]+)$/.exec(n);if(m)mp[m[1]]=n});
+ const f=v=>{const m=/-\s?([A-Z0-9]{5,8})$/.exec(v||'');return m&&mp[m[1]]?mp[m[1]]:v};
+ L.forEach(p=>{const vaiAnt=p.vai;p.mot=f(p.mot);p.vai=f(p.vai);if(p.vai!==vaiAnt&&p.ent==='Vai com '+vaiAnt)p.ent='Vai com '+p.vai})}
+function migrar(L){L.forEach(p=>{if(!p.kind)p.kind='pendencia';(p.itens||[]).forEach(i=>{if(!i.tipo)i.tipo=p.tipo==='entregar'?'entregar':'assinatura'});if(!p.fase)p.fase=p.vai?'registrada':'definir';if(p.rota==null){p.rota=p.cli||'';p.itens=(p.itens||[]).map((i,k)=>({sold:p.sold||'',nf:p.nf||'',val:k?0:(p.val||0),...i}))}if(!p.itens)p.itens=[]});porPlaca(L)}
 const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const br=d=>d?d.split('-').reverse().join('/'):'';
 const num=v=>{const n=parseFloat(String(v||'').replace(/\./g,'').replace(',','.'));return isNaN(n)?0:n};
