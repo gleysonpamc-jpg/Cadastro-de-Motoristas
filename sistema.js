@@ -87,9 +87,10 @@
     });
   }
   function rota() {
-    document.body.classList.remove('na-config');
+    document.body.classList.remove('na-config', 'na-pend');
     var p = (location.hash || '#/inicio').replace(/^#\/?/, '').split('/').map(decodeURIComponent);
     document.querySelectorAll('.menu a.it').forEach(function (a) { a.classList.toggle('on', a.dataset.r === (p[0] === 'novo' || p[0] === 'importar' ? 'motoristas' : p[0])); });
+    if (p[0] === 'pendencias') return telaPendencias();
     if (!D) { tela.innerHTML = '<div class="carregando">Carregando...</div>'; return; }
     window.scrollTo(0, 0);
     var veioDe = ROTA_ANTERIOR; ROTA_ANTERIOR = p[0] || 'inicio';
@@ -930,6 +931,15 @@
     lua: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
     chave: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.5 17.3a1.4 1.4 0 0 0 2 2l5.8-5.8a4 4 0 0 0 5.2-5.4l-2.4 2.4-2-2z"/></svg>'
   };
+  // Pendências e reentregas: módulo próprio (pendencias.html) dentro do sistema, com o mesmo login
+  function telaPendencias() {
+    document.body.classList.add('na-pend');
+    var f = document.getElementById('framePend');
+    if (!f || !tela.contains(f)) {
+      var v = (document.querySelector('script[src^="sistema.js"]') || {}).getAttribute ? document.querySelector('script[src^="sistema.js"]').getAttribute('src').split('?v=')[1] || '' : '';
+      tela.innerHTML = '<iframe id="framePend" class="pend-frame" title="Pendências e reentregas" src="pendencias.html?v=' + encodeURIComponent(v) + '"></iframe>';
+    }
+  }
   function telaConfig(aba) {
     if (!ehAdmin()) { tela.innerHTML = '<div class="vazio"><h2>Sem permissão</h2><p>As configurações são só para administradores.</p></div>'; return; }
     var abas = [['empresa', 'Empresa e assinaturas', 'Nome da empresa, funcionários, quem assina e testemunhas', ICONE_CFG.empresa], ['prazos', 'Prazos e documentos', 'Validade de cada documento, calendário do CRLV, tipos de veículo', ICONE_CFG.prazos],
