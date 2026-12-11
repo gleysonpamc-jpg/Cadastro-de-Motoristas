@@ -327,6 +327,10 @@ let P=[],M=[],U=[],editId=null,SNAP={},carregado=false,sincronizando=false,denov
 const ld=(k,d)=>d;
 const sv=k=>{if(k===K.p)sincronizar()};
 const novoId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+/* cópia local da última carga: a tela abre na hora e atualiza em seguida */
+function chaveCache(){try{return 'pend_cache_v1_'+((JSON.parse(localStorage.getItem('cadastro_sessao_v1')||'{}').email)||'')}catch(e){return 'pend_cache_v1_'}}
+function guardar(lista){try{localStorage.setItem(chaveCache(),JSON.stringify({P:lista,M:M,U:U,t:Date.now()}))}catch(e){}}
+function lerCache(){try{const c=JSON.parse(localStorage.getItem(chaveCache())||'null');return c&&Array.isArray(c.P)&&Array.isArray(c.M)&&Date.now()-c.t<7*864e5?{P:c.P,M:c.M,U:c.U||[]}:null}catch(e){return null}}
 function estado(t,er){const e=$('#sinc');if(e){e.textContent=t||'';e.classList.toggle('er',!!er)}}
 function snap(l){SNAP={};l.forEach(p=>SNAP[p.id]=JSON.stringify(p))}
 function diff(){const s=[],ids={};P.forEach(p=>{ids[p.id]=1;if(SNAP[p.id]!==JSON.stringify(p))s.push(p)});return{s,ex:Object.keys(SNAP).filter(id=>!ids[id])}}
@@ -339,13 +343,15 @@ function juntar(lista){migrar(lista);const loc={};P.forEach(p=>loc[p.id]=p);cons
 function sincronizar(){if(!carregado)return;if(sincronizando){denovo=true;return}const d=diff();if(!d.s.length&&!d.ex.length){estado(erroSinc?'':'Salvo');return}
  sincronizando=true;estado('Salvando…');const env={};d.s.forEach(p=>env[p.id]=JSON.stringify(p));
  API('pendSincronizar',['',d.s,d.ex]).then(r=>{sincronizando=false;erroSinc=null;
-  Object.keys(env).forEach(id=>SNAP[id]=env[id]);d.ex.forEach(id=>delete SNAP[id]);juntar(r.P);estado('Salvo');atualizarTela();
+  Object.keys(env).forEach(id=>SNAP[id]=env[id]);d.ex.forEach(id=>delete SNAP[id]);guardar(r.P);juntar(r.P);estado('Salvo');atualizarTela();
   if(denovo||diff().s.length||diff().ex.length){denovo=false;sincronizar()}})
  .catch(e=>{sincronizando=false;erroSinc=e;estado('Não salvou: '+(e.message||'erro')+' · tentando de novo…',1);setTimeout(sincronizar,10000)})}
-function carregar(prim){return API('pendCarregar',['']).then(r=>{M=(r.M||[]).map(m=>m.nome);U=r.U||[];refUn();if(prim){migrar(r.P);P=r.P;snap(P);carregado=true}else if(!sincronizando&&!diff().s.length&&!diff().ex.length)juntar(r.P);atualizarTela(!prim)})}
+function carregar(prim){return API('pendCarregar',['']).then(r=>{M=(r.M||[]).map(m=>m.nome);U=r.U||[];guardar(r.P);refUn();if(prim){migrar(r.P);P=r.P;snap(P);carregado=true}else if(!sincronizando&&!diff().s.length&&!diff().ex.length)juntar(r.P);atualizarTela(!prim)})}
 function atualizarTela(soft){fillSel($('#mot').value,$('#vai').value);conta();const v=document.querySelector('header nav button.on')?.dataset.v;const fx=document.activeElement;const dentro=id=>fx&&$('#v-'+id)?.contains(fx)&&/INPUT|SELECT|TEXTAREA/.test(fx.tagName);
  if(v==='def'&&!(soft&&dentro('def')))defs();if(v==='lista'&&!(soft&&dentro('lista')))lista();if(v==='pain')painel();if(v==='mot'&&!(soft&&dentro('mot')))mots()}
-setInterval(()=>{if(carregado&&!document.hidden&&!sincronizando)carregar(false).catch(()=>{})},30000);
+const escondido=()=>{try{return !!window.frameElement&&!window.frameElement.offsetParent}catch(e){return false}};
+window.pendAtualizar=()=>{if(carregado&&!sincronizando)carregar(false).catch(()=>{})};
+setInterval(()=>{if(carregado&&!document.hidden&&!escondido()&&!sincronizando)carregar(false).catch(()=>{})},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&carregado)carregar(false).catch(()=>{})});
 addEventListener('storage',e=>{if(e.key==='tema'){if(e.newValue==='escuro')document.documentElement.setAttribute('data-theme','dark');else document.documentElement.setAttribute('data-theme','light')}});
 function migrar(L){L.forEach(p=>{if(!p.kind)p.kind='pendencia';(p.itens||[]).forEach(i=>{if(!i.tipo)i.tipo=p.tipo==='entregar'?'entregar':'assinatura'});if(!p.fase)p.fase=p.vai?'registrada':'definir';if(p.rota==null){p.rota=p.cli||'';p.itens=(p.itens||[]).map((i,k)=>({sold:p.sold||'',nf:p.nf||'',val:k?0:(p.val||0),...i}))}if(!p.itens)p.itens=[]})}
@@ -525,7 +531,10 @@ $('#rest').onchange=async e=>{const f=e.target.files[0];if(!f)return;const m=$('
 const ro=new ResizeObserver(()=>{$('#prev').style.transform='scale('+($('#sheet').clientWidth/$('#prev').offsetWidth)+')'});ro.observe($('#sheet'));
 fillSel();limpar();conta();$('#d1').value=$('#d2').value=hoje();
 show('nova');
-carregar(true).then(()=>{$('#carga').hidden=true;estado('');if(!M.length)msg('Nenhum motorista ativo no cadastro ainda.')}).catch(e=>{$('#carga').textContent='Não consegui carregar: '+(e.message||'erro')+'. Recarregue a página.'})
+const CACHE=lerCache();
+if(CACHE){M=CACHE.M;U=CACHE.U;migrar(CACHE.P);P=CACHE.P;snap(P);carregado=true;refUn();atualizarTela();$('#carga').hidden=true;estado('Atualizando…');
+ carregar(false).then(()=>{if(!sincronizando)estado('')}).catch(()=>estado('Sem conexão agora: mostrando os dados da última vez',1))}
+else carregar(true).then(()=>{$('#carga').hidden=true;estado('');if(!M.length)msg('Nenhum motorista ativo no cadastro ainda.')}).catch(e=>{$('#carga').textContent='Não consegui carregar: '+(e.message||'erro')+'. Recarregue a página.'})
 }
 </script>
 </body>

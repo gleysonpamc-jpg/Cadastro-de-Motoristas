@@ -932,13 +932,20 @@
     chave: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.5 17.3a1.4 1.4 0 0 0 2 2l5.8-5.8a4 4 0 0 0 5.2-5.4l-2.4 2.4-2-2z"/></svg>'
   };
   // Pendências e reentregas: módulo próprio (pendencias.html) dentro do sistema, com o mesmo login
+  // fica aberto em segundo plano: voltar para Pendências é instantâneo (não recarrega a página nem os dados)
+  function hostPend() {
+    var h = document.getElementById('pendHost');
+    if (!h) { h = document.createElement('div'); h.id = 'pendHost'; h.className = 'conteudo'; tela.parentNode.insertBefore(h, tela.nextSibling); }
+    if (!document.getElementById('framePend')) {
+      var v = (document.querySelector('script[src^="sistema.js"]') || {}).getAttribute ? document.querySelector('script[src^="sistema.js"]').getAttribute('src').split('?v=')[1] || '' : '';
+      h.innerHTML = '<iframe id="framePend" class="pend-frame" title="Pendências e reentregas" src="pendencias.html?v=' + encodeURIComponent(v) + '"></iframe>';
+    }
+    return h;
+  }
   function telaPendencias() {
     document.body.classList.add('na-pend');
-    var f = document.getElementById('framePend');
-    if (!f || !tela.contains(f)) {
-      var v = (document.querySelector('script[src^="sistema.js"]') || {}).getAttribute ? document.querySelector('script[src^="sistema.js"]').getAttribute('src').split('?v=')[1] || '' : '';
-      tela.innerHTML = '<iframe id="framePend" class="pend-frame" title="Pendências e reentregas" src="pendencias.html?v=' + encodeURIComponent(v) + '"></iframe>';
-    }
+    hostPend();
+    try { var w = document.getElementById('framePend').contentWindow; if (w.pendAtualizar) w.pendAtualizar(); } catch (e) {}
   }
   function telaConfig(aba) {
     if (!ehAdmin()) { tela.innerHTML = '<div class="vazio"><h2>Sem permissão</h2><p>As configurações são só para administradores.</p></div>'; return; }
@@ -1193,5 +1200,5 @@
   espelharUsuario();
 
   // ---------------------------------------------------------------- início
-  carregar().then(function () { ultimaCarga = Date.now(); }).then(rota).catch(function (e) { if (!e.login) tela.innerHTML = '<div class="vazio">Não consegui carregar: ' + esc(e.message) + '</div>'; });
+  carregar().then(function () { ultimaCarga = Date.now(); }).then(rota).then(function () { setTimeout(hostPend, 1500); }).catch(function (e) { if (!e.login) tela.innerHTML = '<div class="vazio">Não consegui carregar: ' + esc(e.message) + '</div>'; });
 })();
